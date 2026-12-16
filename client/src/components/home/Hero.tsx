@@ -493,7 +493,7 @@ const Hero = () => {
         <div className="absolute inset-0 bg-[radial-gradient(#ffffff12_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
       </div>
 
-      <div className="mx-auto grid min-h-[calc(100svh-100px)] max-w-7xl items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-2 lg:gap-8 lg:py-20">
+      <div className="mx-auto grid min-h-[calc(100svh-100px)] max-w-7xl items-center gap-10 px-5 pt-8 pb-16 sm:px-8 lg:grid-cols-2 lg:gap-8 lg:pt-10 lg:pb-20">
         {/* Left content */}
         <motion.div
           variants={containerVariants}
