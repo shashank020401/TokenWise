@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import Navbar from "../components/common/Navbar";
+import Footer from "../components/common/Footer";
 
 const MainLayout = () => {
   const { pathname } = useLocation();
@@ -99,6 +100,7 @@ const MainLayout = () => {
       </motion.main>
 
       {/* Footer will be added here */}
+      <Footer/>
     </div>
   );
 };

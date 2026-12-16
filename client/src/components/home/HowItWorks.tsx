@@ -857,7 +857,7 @@ const HowItWorks = () => {
     <section
       id="how-it-works"
       aria-labelledby="workflow-heading"
-      className="relative isolate overflow-hidden py-20 sm:py-28"
+      className="relative isolate overflow-hidden py-12 sm:py-16"
     >
       {/* Background */}
       <div
@@ -920,7 +920,7 @@ const HowItWorks = () => {
         <div
           role="group"
           aria-label="Optimization workflow steps"
-          className="relative mx-auto mt-14 grid max-w-4xl grid-cols-3 gap-2 sm:gap-5"
+          className="relative mx-auto mt-10 grid max-w-4xl grid-cols-3 gap-2 sm:mt-12 sm:gap-5"
         >
           <div
             aria-hidden="true"
@@ -997,7 +997,7 @@ const HowItWorks = () => {
         </div>
 
         {/* Main workflow */}
-        <div className="mt-14 grid items-center gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+        <div className="mt-10 grid items-center gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14 sm:mt-12">
           <div className="min-w-0">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
@@ -1109,7 +1109,7 @@ const HowItWorks = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: reduce ? 0 : 0.5 }}
-          className="mt-20 flex flex-col items-center justify-between gap-6 rounded-2xl border border-white/8 bg-surface/60 p-6 backdrop-blur-sm sm:flex-row sm:p-8"
+          className="mt-12 flex flex-col items-center justify-between gap-6 rounded-2xl border border-white/8 bg-surface/60 p-6 backdrop-blur-sm sm:mt-16 sm:flex-row sm:p-8"
         >
           <div className="flex items-center gap-4">
             <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/5 text-primary">
@@ -1145,7 +1145,7 @@ const HowItWorks = () => {
 
       <div
         aria-hidden="true"
-        className="mx-auto mt-20 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/20 to-transparent"
+        className="mx-auto mt-12 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/20 to-transparent sm:mt-16"
       />
     </section>
   );

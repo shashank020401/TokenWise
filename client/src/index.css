@@ -119,3 +119,16 @@
     linear-gradient(90deg, #ffffff05 1px, transparent 1px);
   background-size: 40px 40px;
 }
+
+section[id],
+[id="pricing-sources"],
+[id="model-tiers"],
+[id="calculations"] {
+  scroll-margin-top: 120px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

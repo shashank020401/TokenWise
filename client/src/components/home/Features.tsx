@@ -680,7 +680,7 @@ const Features = () => {
     <section
       id="features"
       aria-labelledby="features-heading"
-      className="relative isolate overflow-hidden py-20 sm:py-28"
+      className="relative isolate overflow-hidden py-12 sm:py-16"
     >
       {/* Global Section Background */}
 
@@ -732,7 +732,7 @@ const Features = () => {
 
         {/* Interactive Bento Grid */}
 
-        <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 sm:mt-12">
           {/* 01 — AI Workload Input */}
 
           <FeatureCard index={0} className="lg:col-span-2">
@@ -900,7 +900,7 @@ const Features = () => {
 
       <div
         aria-hidden="true"
-        className="mx-auto mt-20 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/20 to-transparent"
+        className="mx-auto mt-12 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/20 to-transparent sm:mt-16"
       />
     </section>
   );

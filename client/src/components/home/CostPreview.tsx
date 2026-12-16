@@ -506,7 +506,7 @@ const CostPreview = () => {
     <section
       id="cost-preview"
       aria-labelledby="cost-preview-heading"
-      className="relative isolate overflow-hidden pt-12 pb-20 sm:pb-28"
+      className="relative isolate overflow-hidden pt-8 pb-14 sm:pb-20"
     >
       {/* Background */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
@@ -563,7 +563,7 @@ const CostPreview = () => {
           viewport={{ once: true, amount: 0.05 }}
           transition={{ duration: reduceMotion ? 0 : 0.9, ease }}
           style={{ transformPerspective: 1600 }}
-          className="relative mt-14"
+          className="relative mt-10 sm:mt-12"
         >
           {/* Animated border light */}
           <div

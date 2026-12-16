@@ -535,7 +535,7 @@ const FAQ = () => {
     <section
       id="faq"
       aria-labelledby="faq-heading"
-      className="relative isolate overflow-hidden py-20 sm:py-28"
+      className="relative isolate overflow-hidden py-12 sm:py-16"
     >
       {/* Background */}
       <div
@@ -743,7 +743,7 @@ const FAQ = () => {
 
       <div
         aria-hidden="true"
-        className="mx-auto mt-20 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/20 to-transparent"
+        className="mx-auto mt-12 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/20 to-transparent sm:mt-16"
       />
     </section>
   );

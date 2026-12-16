@@ -1,577 +1,556 @@
-import { useRef, useState, type PointerEvent, type ReactNode } from "react";
+import type { PointerEvent } from "react";
+
 import {
   motion,
-  animate,
   useMotionValue,
   useMotionTemplate,
   useSpring,
-  useScroll,
-  useTransform,
   useReducedMotion,
 } from "motion/react";
+
 import {
   ArrowUpRight,
   ArrowRight,
-  Infinity as InfinityIcon,
-  Zap,
-  ShieldCheck,
-  CheckCircle2,
   TrendingDown,
+  ShieldCheck,
   Layers3,
+  Cpu,
+  Database,
+  GitBranch,
+  Zap,
+  Check,
+  Activity,
   Sparkles,
-  Coins,
   type LucideIcon,
 } from "lucide-react";
+
 import { Link } from "react-router-dom";
 
+/* ====================================================== */
+/* ANIMATION CONFIGURATION                                */
+/* ====================================================== */
+
 const ease = [0.22, 1, 0.36, 1] as const;
-const preserve3d = { transformStyle: "preserve-3d" } as const;
 
-/* ---------------------------------- */
-/* 3D Magnetic Button                 */
-/* ---------------------------------- */
-
-interface MagneticButtonProps {
-  children: ReactNode;
-  to: string;
-  primary?: boolean;
-}
-
-const MagneticButton = ({ children, to, primary = false }: MagneticButtonProps) => {
-  const reduce = useReducedMotion();
-
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const rx = useMotionValue(0);
-  const ry = useMotionValue(0);
-
-  const cfg = { stiffness: 180, damping: 16, mass: 0.4 };
-  const sx = useSpring(x, cfg);
-  const sy = useSpring(y, cfg);
-  const srx = useSpring(rx, cfg);
-  const sry = useSpring(ry, cfg);
-
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (reduce || e.pointerType !== "mouse") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    const dx = e.clientX - r.left - r.width / 2;
-    const dy = e.clientY - r.top - r.height / 2;
-    x.set(dx * 0.18);
-    y.set(dy * 0.18);
-    rx.set(-(dy / r.height) * 22);
-    ry.set((dx / r.width) * 22);
-  };
-
-  const onLeave = () => {
-    x.set(0);
-    y.set(0);
-    rx.set(0);
-    ry.set(0);
-  };
-
-  return (
-    <div
-      onPointerMove={onMove}
-      onPointerLeave={onLeave}
-      style={{ perspective: 600 }}
-      className="w-full p-2 sm:w-auto"
-    >
-      <motion.div
-        style={{
-          x: reduce ? 0 : sx,
-          y: reduce ? 0 : sy,
-          rotateX: reduce ? 0 : srx,
-          rotateY: reduce ? 0 : sry,
-        }}
-        whileTap={reduce ? undefined : { scale: 0.96 }}
-      >
-        <Link
-          to={to}
-          className={`group relative isolate inline-flex min-h-14 w-full items-center justify-center gap-3 overflow-hidden rounded-full border px-7 text-sm font-bold transition-[box-shadow,border-color,color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:w-auto ${
-            primary
-              ? "border-primary bg-primary text-background shadow-[0_6px_0_#789b16,0_0_40px_#C2F52735] hover:shadow-[0_6px_0_#789b16,0_0_70px_#C2F52760]"
-              : "border-white/10 bg-surface/80 text-foreground hover:border-primary/40 hover:text-primary"
-          }`}
-        >
-          {primary && (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 -z-10 -translate-x-full bg-linear-to-r from-transparent via-white/50 to-transparent transition-transform duration-700 group-hover:translate-x-full motion-reduce:hidden"
-            />
-          )}
-          {children}
-        </Link>
-      </motion.div>
-    </div>
-  );
-};
-
-/* ---------------------------------- */
-/* Orbital Ring (spinning + satellite)*/
-/* ---------------------------------- */
-
-interface OrbitalRingProps {
-  tilt: string;
-  size: number;
-  opacity?: number;
-  duration: number;
-  reverse?: boolean;
-  satellite?: boolean;
-}
-
-const OrbitalRing = ({
-  tilt,
-  size,
-  opacity = 0.2,
-  duration,
-  reverse = false,
-  satellite = false,
-}: OrbitalRingProps) => {
-  const reduce = useReducedMotion();
-  return (
-    <div
-      aria-hidden="true"
-      style={{ width: size, height: size, transform: tilt }}
-      className="pointer-events-none absolute"
-    >
-      <motion.div
-        animate={reduce ? undefined : { rotate: reverse ? -360 : 360 }}
-        transition={{ duration, repeat: Infinity, ease: "linear" }}
-        style={{ borderColor: `rgba(194, 245, 39, ${opacity})` }}
-        className="size-full rounded-full border"
-      >
-        {satellite && (
-          <span className="absolute top-0 left-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-[0_0_18px_#C2F527,0_0_40px_#C2F52770]" />
-        )}
-      </motion.div>
-    </div>
-  );
-};
-
-/* ---------------------------------- */
-/* Depth Particles                    */
-/* ---------------------------------- */
-
-const particles = [
-  { top: "8%", left: "22%", size: 3, z: 90 },
-  { top: "16%", left: "80%", size: 4, z: 140 },
-  { top: "34%", left: "-6%", size: 2, z: -60 },
-  { top: "40%", left: "104%", size: 3, z: 60 },
-  { top: "70%", left: "-2%", size: 4, z: 120 },
-  { top: "78%", left: "96%", size: 2, z: -80 },
-  { top: "92%", left: "34%", size: 3, z: 70 },
-  { top: "-4%", left: "50%", size: 2, z: -100 },
-  { top: "98%", left: "66%", size: 3, z: 150 },
-  { top: "56%", left: "-14%", size: 2, z: 40 },
-  { top: "52%", left: "112%", size: 4, z: -40 },
-  { top: "22%", left: "62%", size: 2, z: 110 },
-];
-
-/* ---------------------------------- */
-/* Floating Cards (true 3D depth)     */
-/* ---------------------------------- */
+/* ====================================================== */
+/* FLOATING INFORMATION CARD                              */
+/* ====================================================== */
 
 interface FloatingCardProps {
   icon: LucideIcon;
   label: string;
   value: string;
-  className: string;
-  depth: number;
-  rotation?: number;
+  className?: string;
   delay?: number;
+  rotation?: number;
 }
 
 const FloatingCard = ({
   icon: Icon,
   label,
   value,
-  className,
-  depth,
-  rotation = 0,
+  className = "",
   delay = 0,
+  rotation = 0,
 }: FloatingCardProps) => {
-  const reduce = useReducedMotion();
+  const reduceMotion = useReducedMotion();
+
   return (
-    <div
-      aria-hidden="true"
-      style={{ transform: `translateZ(${depth}px)` }}
-      className={`pointer-events-none absolute z-20 ${className}`}
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 20, scale: 0.9 }}
+      whileInView={{
+        opacity: 1,
+        y: 0,
+        scale: 1,
+      }}
+      viewport={{ once: true }}
+      transition={{
+        duration: reduceMotion ? 0 : 0.7,
+        delay: reduceMotion ? 0 : delay,
+        ease,
+      }}
+      className={`pointer-events-none absolute z-30 ${className}`}
     >
       <motion.div
-        initial={reduce ? false : { opacity: 0, scale: 0.8 }}
-        whileInView={{ opacity: 1, scale: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: reduce ? 0 : 0.6, delay: reduce ? 0 : delay, ease }}
+        animate={reduceMotion ? undefined : { y: [0, -8, 0] }}
+        transition={{
+          duration: 3,
+          delay,
+          repeat: 1,
+          ease: "easeInOut",
+        }}
+        style={{ rotate: rotation }}
+        className="relative flex items-center gap-3 overflow-hidden rounded-2xl border border-white/10 bg-[#141417]/95 px-4 py-3 shadow-[0_15px_40px_#00000070] backdrop-blur-xl"
       >
-        <motion.div
-          animate={reduce ? undefined : { y: [0, -9, 0] }}
-          transition={{ duration: 4, delay, repeat: Infinity, ease: "easeInOut" }}
-          style={{ rotate: rotation }}
-          className="relative flex items-center gap-3 rounded-2xl border border-primary/25 bg-surface/90 px-4 py-3 shadow-[0_20px_45px_#00000070,0_0_30px_#C2F52712] backdrop-blur-xl"
-        >
-          <div className="absolute inset-x-5 top-0 h-px bg-linear-to-r from-transparent via-primary/70 to-transparent" />
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
-            <Icon size={17} strokeWidth={1.7} />
-          </div>
-          <div>
-            <p className="font-mono text-[9px] tracking-wider text-muted uppercase">{label}</p>
-            <p className="mt-1 text-xs font-semibold whitespace-nowrap text-primary">{value}</p>
-          </div>
-        </motion.div>
+        {/* Metallic reflection */}
+
+        <div className="absolute inset-x-4 top-0 h-px bg-linear-to-r from-transparent via-primary/60 to-transparent" />
+
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/8 text-primary">
+          <Icon size={19} strokeWidth={1.6} />
+        </div>
+
+        <div>
+          <p className="whitespace-nowrap font-mono text-[9px] tracking-wider text-muted uppercase">
+            {label}
+          </p>
+
+          <p className="mt-1 whitespace-nowrap text-xs font-semibold text-foreground">
+            {value}
+          </p>
+        </div>
       </motion.div>
+    </motion.div>
+  );
+};
+
+/* ====================================================== */
+/* CIRCUIT BOARD CONNECTIONS                              */
+/* ====================================================== */
+
+const CircuitBoard = () => {
+  const reduceMotion = useReducedMotion();
+
+  const paths = [
+    "M 0 110 H 90 L 145 165 H 240",
+    "M 0 280 H 100 L 155 225 H 240",
+    "M 110 0 V 65 L 200 155 V 200",
+    "M 410 0 V 65 L 320 155 V 200",
+    "M 520 110 H 430 L 375 165 H 280",
+    "M 520 280 H 420 L 365 225 H 280",
+    "M 110 400 V 335 L 200 245",
+    "M 410 400 V 335 L 320 245",
+  ];
+
+  return (
+    <svg
+      viewBox="0 0 520 400"
+      fill="none"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+    >
+      {paths.map((path, index) => (
+        <g key={path}>
+          {/* Base connection */}
+
+          <path
+            d={path}
+            stroke="#C2F527"
+            strokeOpacity={0.12}
+            strokeWidth={1}
+          />
+
+          {/* Animated data flow */}
+
+          <motion.path
+            d={path}
+            stroke="#C2F527"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            strokeDasharray="12 180"
+            initial={{ strokeDashoffset: 0 }}
+            animate={reduceMotion ? undefined : { strokeDashoffset: -192 }}
+            transition={{
+              duration: 3,
+              delay: index * 0.15,
+              repeat: 1,
+              ease: "linear",
+            }}
+            opacity={0.8}
+          />
+        </g>
+      ))}
+
+      {/* Circuit connection nodes */}
+
+      {[
+        [90, 110],
+        [100, 280],
+        [430, 110],
+        [420, 280],
+        [110, 65],
+        [410, 65],
+        [110, 335],
+        [410, 335],
+      ].map(([x, y], index) => (
+        <g key={index}>
+          <circle cx={x} cy={y} r={6} fill="#C2F527" fillOpacity={0.05} />
+
+          <circle cx={x} cy={y} r={2} fill="#C2F527" fillOpacity={0.7} />
+        </g>
+      ))}
+    </svg>
+  );
+};
+
+/* ====================================================== */
+/* 3D PROCESSOR LAYER                                     */
+/* ====================================================== */
+
+interface ProcessorLayerProps {
+  depth: number;
+  className?: string;
+}
+
+const ProcessorLayer = ({ depth, className = "" }: ProcessorLayerProps) => {
+  return (
+    <div
+      style={{
+        transform: `translateZ(${depth}px)`,
+      }}
+      className={`absolute inset-0 rounded-[30px] border ${className}`}
+    >
+      {/* Processor corner details */}
+
+      {[
+        "top-3 left-3",
+        "top-3 right-3",
+        "bottom-3 left-3",
+        "bottom-3 right-3",
+      ].map((position) => (
+        <span
+          key={position}
+          className={`absolute size-1.5 rounded-full border border-primary/30 bg-background ${position}`}
+        />
+      ))}
     </div>
   );
 };
 
-/* ---------------------------------- */
-/* Interactive 3D Infinity Scene      */
-/* ---------------------------------- */
+/* ====================================================== */
+/* INTERACTIVE 3D OPTIMIZATION PROCESSOR                  */
+/* ====================================================== */
 
-const LAYERS = 18;
+const OptimizationProcessor = () => {
+  const reduceMotion = useReducedMotion();
 
-const InfinityScene = () => {
-  const reduce = useReducedMotion();
-
-  const rotateX = useMotionValue(0);
+  const rotateX = useMotionValue(48);
   const rotateY = useMotionValue(0);
-  const spin = useMotionValue(0);
-  const pulse = useMotionValue(0);
 
-  const springX = useSpring(rotateX, { stiffness: 100, damping: 18 });
-  const springY = useSpring(rotateY, { stiffness: 100, damping: 18 });
-  const springSpin = useSpring(spin, { stiffness: 60, damping: 14 });
+  const springX = useSpring(rotateX, {
+    stiffness: 100,
+    damping: 22,
+  });
 
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (reduce || e.pointerType !== "mouse") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    rotateX.set(-((e.clientY - r.top) / r.height - 0.5) * 34);
-    rotateY.set(((e.clientX - r.left) / r.width - 0.5) * 40);
+  const springY = useSpring(rotateY, {
+    stiffness: 100,
+    damping: 22,
+  });
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (reduceMotion || event.pointerType !== "mouse") {
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    if (!rect.width || !rect.height) return;
+
+    const x = (event.clientX - rect.left) / rect.width;
+
+    const y = (event.clientY - rect.top) / rect.height;
+
+    rotateX.set(48 - (y - 0.5) * 22);
+    rotateY.set((x - 0.5) * 25);
   };
 
-  const onLeave = () => {
-    rotateX.set(0);
+  const resetRotation = () => {
+    rotateX.set(48);
     rotateY.set(0);
   };
 
-  const burst = () => {
-    if (reduce) return;
-    spin.set(spin.get() + 360);
-    pulse.set(0);
-    animate(pulse, 1, { duration: 1.1, ease });
-  };
-
-  const ringScale = useTransform(pulse, [0, 1], [0.4, 2.4]);
-  const ringOpacity = useTransform(pulse, [0, 0.15, 1], [0, 0.8, 0]);
-
   return (
     <div
       aria-hidden="true"
-      onPointerMove={onMove}
-      onPointerLeave={onLeave}
-      onClick={burst}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={resetRotation}
       style={{ perspective: 1200 }}
-      className="relative mx-auto flex h-[300px] w-full max-w-[680px] cursor-pointer items-center justify-center sm:h-[400px]"
+      className="relative isolate flex h-[340px] w-full min-w-0 items-center justify-center sm:h-[440px] lg:h-[500px]"
     >
-      {/* Ambient light */}
-      <div className="pointer-events-none absolute top-1/2 left-1/2 h-44 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/20 blur-[100px] sm:w-[28rem]" />
+      {/* Ambient glow */}
 
-      {/* Perspective floor */}
+      <div className="pointer-events-none absolute top-1/2 left-1/2 size-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/12 blur-[90px] sm:size-80" />
+
+      {/* Technical background grid */}
+
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-44 opacity-60 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]"
-        style={{ perspective: 420 }}
-      >
-        <div
-          className="absolute inset-x-[-30%] bottom-0 h-[230%] origin-bottom bg-[linear-gradient(#C2F52722_1px,transparent_1px),linear-gradient(90deg,#C2F52722_1px,transparent_1px)] [background-size:32px_32px]"
-          style={{ transform: "rotateX(76deg)" }}
-        />
-      </div>
-
-      {/* Click shockwave */}
-      <motion.div
-        style={{ scale: ringScale, opacity: ringOpacity }}
-        className="pointer-events-none absolute top-1/2 left-1/2 size-44 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-primary shadow-[0_0_40px_#C2F52780]"
+        className="pointer-events-none absolute inset-0 opacity-40"
+        style={{
+          backgroundImage: `
+            linear-gradient(#C2F52712 1px, transparent 1px),
+            linear-gradient(90deg, #C2F52712 1px, transparent 1px)
+          `,
+          backgroundSize: "28px 28px",
+          maskImage: "radial-gradient(ellipse, black, transparent 75%)",
+        }}
       />
 
-      {/* Idle sway wrapper */}
-      <motion.div
-        animate={reduce ? undefined : { rotateY: [-9, 9, -9], rotateX: [3, -3, 3] }}
-        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
-        style={preserve3d}
-        className="relative size-64 sm:size-80"
-      >
-        {/* Pointer tilt wrapper */}
-        <motion.div
-          style={{
-            rotateX: reduce ? 0 : springX,
-            rotateY: reduce ? 0 : springY,
-            ...preserve3d,
-          }}
-          className="relative flex size-full items-center justify-center"
-        >
-          {/* Rings */}
-          <OrbitalRing size={270} tilt="rotateX(68deg) rotateZ(-20deg)" opacity={0.3} duration={14} satellite />
-          <OrbitalRing size={300} tilt="rotateY(68deg) rotateZ(20deg)" opacity={0.22} duration={19} reverse satellite />
-          <OrbitalRing size={240} tilt="rotateX(40deg) rotateY(-48deg)" opacity={0.15} duration={24} />
+      <CircuitBoard />
 
-          {/* Depth particles */}
-          {particles.map((p, i) => (
-            <motion.span
-              key={i}
-              animate={reduce ? undefined : { opacity: [0.25, 0.9, 0.25] }}
-              transition={{ duration: 2.5 + (i % 3), delay: (i % 4) * 0.25, repeat: Infinity }}
-              style={{
-                top: p.top,
-                left: p.left,
-                width: p.size,
-                height: p.size,
-                transform: `translateZ(${p.z}px)`,
-              }}
-              className="absolute rounded-full bg-primary/80 shadow-[0_0_12px_#C2F527]"
-            />
+      {/* Outer technical rings */}
+
+      <div className="pointer-events-none absolute top-1/2 left-1/2 size-60 -translate-x-1/2 -translate-y-1/2 rounded-full border border-primary/10 sm:size-[340px]" />
+
+      <div className="pointer-events-none absolute top-1/2 left-1/2 size-72 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-primary/10 sm:size-[390px]" />
+
+      {/* Processor platform */}
+
+      <motion.div
+        style={{
+          rotateX: reduceMotion ? 48 : springX,
+          rotateY: reduceMotion ? 0 : springY,
+          rotateZ: -35,
+          transformStyle: "preserve-3d",
+        }}
+        className="relative size-44 sm:size-56"
+      >
+        {/* Ground platform */}
+
+        <div
+          style={{
+            transform: "translateZ(-65px) scale(1.25)",
+          }}
+          className="absolute inset-0 rounded-[36px] border border-primary/10 bg-[#0D0E0A] shadow-[0_0_60px_#C2F52710]"
+        />
+
+        {/* Lower metallic processor layers */}
+
+        <ProcessorLayer depth={-42} className="border-[#34382B] bg-[#171914]" />
+
+        <ProcessorLayer depth={-36} className="border-[#3C422D] bg-[#20231A]" />
+
+        <ProcessorLayer
+          depth={-30}
+          className="border-primary/20 bg-[#24291A]"
+        />
+
+        {/* Illuminated energy layer */}
+
+        <ProcessorLayer
+          depth={-24}
+          className="border-primary/60 bg-[#536B10] shadow-[0_0_25px_#C2F52730]"
+        />
+
+        {/* Upper metallic layers */}
+
+        <ProcessorLayer depth={-18} className="border-[#454C32] bg-[#24271E]" />
+
+        <ProcessorLayer
+          depth={-12}
+          className="border-primary/20 bg-[#191C14]"
+        />
+
+        <ProcessorLayer depth={-6} className="border-white/10 bg-[#20231A]" />
+
+        {/* Main processor surface */}
+
+        <div
+          style={{
+            transform: "translateZ(0px)",
+          }}
+          className="absolute inset-0 rounded-[30px] border border-primary/35 bg-linear-to-br from-[#303526] via-[#151811] to-[#0B0D08] shadow-[inset_0_0_25px_#C2F52708,0_0_30px_#C2F52715]"
+        >
+          {/* Processor border details */}
+
+          <div className="absolute inset-3 rounded-[23px] border border-primary/15" />
+
+          <div className="absolute inset-5 rounded-[19px] border border-white/5" />
+
+          {/* Processor pins */}
+
+          {Array.from({ length: 8 }, (_, index) => (
+            <div key={index}>
+              <span
+                style={{
+                  left: `${16 + index * 9.5}%`,
+                }}
+                className="absolute -top-2 h-3 w-1.5 rounded-sm bg-linear-to-b from-primary/70 to-[#526615]"
+              />
+
+              <span
+                style={{
+                  left: `${16 + index * 9.5}%`,
+                }}
+                className="absolute -bottom-2 h-3 w-1.5 rounded-sm bg-linear-to-t from-primary/70 to-[#526615]"
+              />
+
+              <span
+                style={{
+                  top: `${16 + index * 9.5}%`,
+                }}
+                className="absolute -left-2 h-1.5 w-3 rounded-sm bg-linear-to-r from-primary/70 to-[#526615]"
+              />
+
+              <span
+                style={{
+                  top: `${16 + index * 9.5}%`,
+                }}
+                className="absolute -right-2 h-1.5 w-3 rounded-sm bg-linear-to-l from-primary/70 to-[#526615]"
+              />
+            </div>
           ))}
 
-          {/* Extruded infinity */}
-          <motion.div
-            initial={reduce ? false : { opacity: 0, scale: 0.7, rotateX: 50 }}
-            whileInView={{ opacity: 1, scale: 1, rotateX: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: reduce ? 0 : 1, ease }}
-            style={{ rotateY: reduce ? 0 : springSpin, ...preserve3d }}
-            className="relative flex h-40 w-56 items-center justify-center sm:h-52 sm:w-72"
-          >
-            {Array.from({ length: LAYERS }, (_, i) => {
-              const shade = Math.round(40 + (1 - i / LAYERS) * 60);
-              return (
-                <div
-                  key={i}
-                  style={{
-                    transform: `translateZ(-${(i + 1) * 2.6}px)`,
-                    color: `rgb(${Math.round(shade * 0.9)}, ${Math.round(shade * 1.25)}, ${Math.round(shade * 0.2)})`,
-                  }}
-                  className="absolute inset-0 flex items-center justify-center"
-                >
-                  <InfinityIcon strokeWidth={2.4} className="h-full w-full" />
-                </div>
-              );
-            })}
+          {/* Center chip */}
 
-            {/* Back face too, so the spin looks solid */}
-            <div
-              style={{ transform: `translateZ(-${LAYERS * 2.6 + 4}px)` }}
-              className="absolute inset-0 flex items-center justify-center text-[#1d2605]"
-            >
-              <InfinityIcon strokeWidth={2.4} className="h-full w-full" />
-            </div>
+          <div className="absolute inset-[24%] flex items-center justify-center rounded-2xl border border-primary/30 bg-background shadow-[0_0_35px_#C2F52715]">
+            <div className="absolute inset-2 rounded-xl border border-primary/10" />
 
-            {/* Glowing front */}
-            <div
-              style={{ transform: "translateZ(4px)" }}
-              className="relative flex size-full items-center justify-center"
-            >
-              <InfinityIcon
-                strokeWidth={2.4}
-                className="absolute size-full text-primary/50 blur-xl"
-              />
-              <InfinityIcon
-                strokeWidth={2.4}
-                className="relative size-full text-primary drop-shadow-[0_0_22px_#C2F52780]"
-              />
-              <InfinityIcon
-                strokeWidth={0.6}
-                className="absolute size-full text-[#edffb5]/80"
-              />
-            </div>
-          </motion.div>
+            <Layers3
+              strokeWidth={1.2}
+              className="size-12 text-primary drop-shadow-[0_0_15px_#C2F52770] sm:size-16"
+            />
+          </div>
 
-          {/* Energy core */}
-          <motion.div
-            animate={reduce ? undefined : { scale: [1, 1.15, 1] }}
-            transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-            style={{ transform: "translateZ(70px)" }}
-            className="pointer-events-none absolute flex size-10 items-center justify-center rounded-full border border-primary/50 bg-background shadow-[0_0_40px_#C2F52760]"
-          >
-            <Zap size={18} fill="currentColor" className="text-primary" />
-          </motion.div>
+          {/* Corner nodes */}
 
-          {/* Floating cards at different depths */}
-          <FloatingCard
-            icon={TrendingDown}
-            label="AI Spending"
-            value="Cost efficiency"
-            className="-top-4 -right-24 hidden sm:block lg:-right-36"
-            depth={130}
-            rotation={6}
-            delay={0.2}
-          />
-          <FloatingCard
-            icon={Layers3}
-            label="Optimization"
-            value="Smarter models"
-            className="-bottom-2 -left-24 hidden sm:block lg:-left-36"
-            depth={90}
-            rotation={-6}
-            delay={0.4}
+          {[
+            "top-5 left-5",
+            "top-5 right-5",
+            "bottom-5 left-5",
+            "bottom-5 right-5",
+          ].map((position) => (
+            <span
+              key={position}
+              className={`absolute size-1.5 rounded-full bg-primary/70 shadow-[0_0_10px_#C2F527] ${position}`}
+            />
+          ))}
+        </div>
+
+        {/* Floating energy core */}
+
+        <motion.div
+          style={{
+            transform: "translateZ(45px)",
+          }}
+          className="absolute inset-[33%] flex items-center justify-center rounded-xl border border-primary/30 bg-primary/10 shadow-[0_0_40px_#C2F52720]"
+        >
+          <Zap
+            size={26}
+            fill="currentColor"
+            className="text-primary drop-shadow-[0_0_10px_#C2F527]"
           />
         </motion.div>
       </motion.div>
 
-      {/* Ground glow */}
-      <div className="pointer-events-none absolute bottom-9 left-1/2 h-5 w-56 -translate-x-1/2 rounded-full bg-primary/20 blur-xl sm:w-72" />
+      {/* Floating UI cards */}
 
-      <div className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 font-mono text-[9px] tracking-[0.25em] whitespace-nowrap text-primary/60 uppercase">
-        Efficiency without limits
-      </div>
-    </div>
-  );
-};
-
-/* ---------------------------------- */
-/* Headline word reveal (3D flip)     */
-/* ---------------------------------- */
-
-const FlipWords = ({ words, className }: { words: string[]; className?: string }) => {
-  const reduce = useReducedMotion();
-  return (
-    <span className={className} style={{ perspective: 800, display: "inline-block" }}>
-      {words.map((word, i) => (
-        <motion.span
-          key={word}
-          initial={reduce ? false : { opacity: 0, rotateX: -80, y: 24 }}
-          whileInView={{ opacity: 1, rotateX: 0, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: reduce ? 0 : 0.7, delay: reduce ? 0 : i * 0.12, ease }}
-          style={{ display: "inline-block", transformOrigin: "50% 100%" }}
-          className="mr-[0.25em] last:mr-0"
-        >
-          {word}
-        </motion.span>
-      ))}
-    </span>
-  );
-};
-
-/* ---------------------------------- */
-/* Interactive Savings Peek           */
-/* ---------------------------------- */
-
-const money = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
-
-const SavingsPeek = () => {
-  const reduce = useReducedMotion();
-  const [spend, setSpend] = useState(5000);
-
-  // Uses the same 60% figure as the "How it works" example scenario.
-  const optimized = spend * 0.4;
-  const monthly = spend - optimized;
-
-  return (
-    <div className="relative mx-auto mt-9 max-w-xl overflow-hidden rounded-2xl border border-primary/20 bg-background/50 p-5 text-left backdrop-blur-sm sm:p-6">
-      <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-linear-to-r from-transparent via-primary/60 to-transparent" />
-
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor="cta-spend" className="flex items-center gap-2 text-xs font-medium">
-          <Coins size={15} className="text-primary" />
-          Your monthly AI spend
-        </label>
-        <output
-          htmlFor="cta-spend"
-          className="font-mono text-sm font-semibold text-primary"
-        >
-          {money(spend)}
-        </output>
-      </div>
-
-      <input
-        id="cta-spend"
-        type="range"
-        min={500}
-        max={50000}
-        step={500}
-        value={spend}
-        onChange={(e) => setSpend(Number(e.target.value))}
-        className="mt-4 h-2 w-full cursor-pointer accent-primary"
+      <FloatingCard
+        icon={TrendingDown}
+        label="Cost analysis"
+        value="Identify savings"
+        rotation={-5}
+        delay={0.15}
+        className="top-8 right-0 hidden sm:block"
       />
 
-      <div className="mt-5 space-y-3">
-        {[
-          { label: "Current", value: spend, width: "100%", color: "bg-zinc-600" },
-          { label: "Optimized", value: optimized, width: "40%", color: "bg-primary" },
-        ].map((bar) => (
-          <div key={bar.label} className="flex items-center gap-3">
-            <span className="w-20 shrink-0 text-[11px] text-muted">{bar.label}</span>
-            <div className="h-3 flex-1 overflow-hidden rounded-md bg-white/5">
-              <motion.div
-                initial={false}
-                animate={{ width: bar.width }}
-                transition={{ duration: reduce ? 0 : 0.5, ease }}
-                className={`h-full rounded-md ${bar.color} ${
-                  bar.label === "Optimized" ? "shadow-[0_0_14px_#C2F52780]" : ""
-                }`}
-              />
-            </div>
-            <span className="w-20 shrink-0 text-right font-mono text-[11px]">
-              {money(bar.value)}
-            </span>
-          </div>
-        ))}
-      </div>
+      <FloatingCard
+        icon={Database}
+        label="Prompt caching"
+        value="Reduce repetition"
+        rotation={5}
+        delay={0.3}
+        className="bottom-16 left-0 hidden sm:block"
+      />
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-4">
-        <p className="text-xs text-muted">
-          Example scenario:{" "}
-          <span className="font-mono font-semibold text-primary" aria-live="polite">
-            {money(monthly)}/mo · {money(monthly * 12)}/yr
-          </span>
-        </p>
-        <span className="font-mono text-[9px] tracking-wider text-muted uppercase">
-          Illustrative · not a guarantee
-        </span>
+      <FloatingCard
+        icon={GitBranch}
+        label="Smart routing"
+        value="Model efficiency"
+        rotation={-4}
+        delay={0.45}
+        className="right-0 bottom-8 hidden lg:block"
+      />
+
+      {/* Floating particles */}
+
+      {[
+        { top: "16%", left: "30%" },
+        { top: "28%", left: "85%" },
+        { top: "75%", left: "20%" },
+        { top: "60%", left: "90%" },
+        { top: "85%", left: "65%" },
+        { top: "12%", left: "65%" },
+      ].map((position, index) => (
+        <motion.span
+          key={index}
+          style={position}
+          animate={
+            reduceMotion
+              ? undefined
+              : {
+                  opacity: [0.3, 1, 0.3],
+                  y: [0, -8, 0],
+                }
+          }
+          transition={{
+            duration: 2.5,
+            delay: index * 0.2,
+            repeat: 1,
+          }}
+          className="absolute size-1 rounded-full bg-primary shadow-[0_0_12px_#C2F527]"
+        />
+      ))}
+
+      {/* Technical scene label */}
+
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[9px] tracking-[0.2em] text-muted uppercase">
+        TokenWise Optimization Engine
       </div>
     </div>
   );
 };
 
-/* ---------------------------------- */
-/* Trust Indicators                   */
-/* ---------------------------------- */
+/* ====================================================== */
+/* PLATFORM INDICATORS                                    */
+/* ====================================================== */
 
-const trustIndicators = [
-  { icon: CheckCircle2, label: "100% Free" },
-  { icon: ShieldCheck, label: "No Account Required" },
-  { icon: Zap, label: "Transparent Estimates" },
+const indicators = [
+  {
+    icon: Cpu,
+    value: "06",
+    label: "AI Providers",
+  },
+  {
+    icon: Layers3,
+    value: "05",
+    label: "Optimization Strategies",
+  },
+  {
+    icon: ShieldCheck,
+    value: "Free",
+    label: "No Account Required",
+  },
 ];
 
-/* ---------------------------------- */
-/* Main CTA Section                   */
-/* ---------------------------------- */
+/* ====================================================== */
+/* MAIN CTA SECTION                                       */
+/* ====================================================== */
 
 const CTA = () => {
-  const reduce = useReducedMotion();
-  const cardRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
 
   const mouseX = useMotionValue(-500);
   const mouseY = useMotionValue(-500);
-  const spotlight = useMotionTemplate`radial-gradient(480px circle at ${mouseX}px ${mouseY}px, #C2F52714, transparent 80%)`;
 
-  // Scroll-linked 3D entrance: the panel starts tilted back and flattens as it centers.
-  const { scrollYProgress } = useScroll({
-    target: cardRef,
-    offset: ["start end", "center center"],
-  });
-  const tiltX = useTransform(scrollYProgress, [0, 1], [18, 0]);
-  const cardScale = useTransform(scrollYProgress, [0, 1], [0.93, 1]);
-  const cardOpacity = useTransform(scrollYProgress, [0, 0.35], [0, 1]);
+  const spotlight = useMotionTemplate`
+    radial-gradient(
+      500px circle at ${mouseX}px ${mouseY}px,
+      #C2F5270D,
+      transparent 80%
+    )
+  `;
 
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (reduce || e.pointerType !== "mouse") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    mouseX.set(e.clientX - r.left);
-    mouseY.set(e.clientY - r.top);
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (reduceMotion || event.pointerType !== "mouse") {
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    mouseX.set(event.clientX - rect.left);
+    mouseY.set(event.clientY - rect.top);
   };
 
-  const onLeave = () => {
+  const resetSpotlight = () => {
     mouseX.set(-500);
     mouseY.set(-500);
   };
@@ -582,141 +561,296 @@ const CTA = () => {
       aria-labelledby="cta-heading"
       className="relative isolate overflow-hidden py-20 sm:py-28"
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-        <motion.div
-          animate={reduce ? undefined : { scale: [1, 1.12, 1] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-1/2 left-1/2 h-96 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/8 blur-[150px]"
-        />
+      {/* Section ambient background */}
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+      >
+        <div className="absolute top-1/2 left-1/2 h-96 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-[150px]" />
       </div>
 
-      <div className="mx-auto max-w-7xl px-5 sm:px-8" style={{ perspective: 1600 }}>
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <motion.div
-          ref={cardRef}
-          onPointerMove={onMove}
-          onPointerLeave={onLeave}
-          style={
-            reduce
-              ? undefined
-              : {
-                  rotateX: tiltX,
-                  scale: cardScale,
-                  opacity: cardOpacity,
-                  transformOrigin: "50% 100%",
-                }
-          }
-          className="relative isolate overflow-hidden rounded-[32px] border border-primary/25 bg-surface/70 shadow-[0_40px_120px_#00000070,0_0_80px_#C2F52710] sm:rounded-[40px]"
+          initial={reduceMotion ? false : { opacity: 0, y: 25 }}
+          whileInView={{
+            opacity: 1,
+            y: 0,
+          }}
+          viewport={{
+            once: true,
+            amount: 0.1,
+          }}
+          transition={{
+            duration: reduceMotion ? 0 : 0.7,
+            ease,
+          }}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={resetSpotlight}
+          className="relative isolate overflow-hidden rounded-[32px] border border-white/10 bg-[#10110E] shadow-[0_25px_100px_#00000050] sm:rounded-[40px]"
         >
+          {/* Interactive lighting */}
+
           <motion.div
             aria-hidden="true"
-            style={{ background: spotlight }}
+            style={{
+              background: spotlight,
+            }}
             className="pointer-events-none absolute inset-0 -z-10"
           />
+
+          {/* Top metallic reflection */}
+
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-12 top-0 h-px bg-linear-to-r from-transparent via-primary/90 to-transparent sm:inset-x-32"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-20 bottom-0 h-px bg-linear-to-r from-transparent via-primary/30 to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse,black,transparent_80%)]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-32 -right-32 size-96 rounded-full bg-primary/10 blur-[130px]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-32 -left-32 size-96 rounded-full bg-primary/6 blur-[130px]"
+            className="pointer-events-none absolute inset-x-16 top-0 h-px bg-linear-to-r from-transparent via-primary/70 to-transparent"
           />
 
-          {["top-5 left-5 border-t border-l rounded-tl-md", "top-5 right-5 border-t border-r rounded-tr-md", "bottom-5 left-5 border-b border-l rounded-bl-md", "right-5 bottom-5 border-r border-b rounded-br-md"].map((c) => (
-            <div
-              key={c}
-              aria-hidden="true"
-              className={`absolute size-5 border-primary/30 ${c}`}
-            />
-          ))}
+          {/* Right ambient glow */}
 
-          <div className="relative px-5 pt-10 pb-12 text-center sm:px-12 sm:pt-14 sm:pb-16">
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-2">
-              <Sparkles size={14} className="text-primary" />
-              <span className="font-mono text-[10px] tracking-[0.18em] text-primary uppercase">
-                The smarter way to build
-              </span>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 right-0 size-[500px] rounded-full bg-primary/5 blur-[130px]"
+          />
+
+          {/* Background texture */}
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(#ffffff08_1px,transparent_1px)] [background-size:24px_24px] [mask-image:linear-gradient(90deg,transparent,black)]"
+          />
+
+          {/* Main content */}
+
+          <div className="grid items-center gap-6 px-6 py-10 sm:px-10 sm:py-14 lg:grid-cols-[1fr_1fr] lg:gap-10 lg:px-14 lg:py-16">
+            {/* LEFT — CTA CONTENT */}
+
+            <div className="relative z-10 min-w-0">
+              {/* Premium badge */}
+
+              <motion.div
+                initial={reduceMotion ? false : { opacity: 0, x: -15 }}
+                whileInView={{
+                  opacity: 1,
+                  x: 0,
+                }}
+                viewport={{ once: true }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.5,
+                }}
+                className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-2"
+              >
+                <span className="relative flex size-2">
+                  <span className="absolute inset-0 rounded-full bg-primary/40 blur-[3px]" />
+
+                  <span className="relative size-2 rounded-full bg-primary" />
+                </span>
+
+                <span className="font-mono text-[10px] tracking-[0.15em] text-primary uppercase">
+                  Built for the AI economy
+                </span>
+              </motion.div>
+
+              {/* Main heading */}
+
+              <motion.h2
+                id="cta-heading"
+                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+                whileInView={{
+                  opacity: 1,
+                  y: 0,
+                }}
+                viewport={{ once: true }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.6,
+                  ease,
+                }}
+                className="mt-7 font-display text-[clamp(2.8rem,5.5vw,5.2rem)] leading-[1.02] font-bold tracking-[-0.06em]"
+              >
+                Spend Less.
+                <span className="mt-1 block bg-linear-to-b from-[#E5FF96] via-primary to-[#94BF1A] bg-clip-text text-transparent">
+                  Build More.
+                </span>
+              </motion.h2>
+
+              {/* Supporting description */}
+
+              <motion.p
+                initial={reduceMotion ? false : { opacity: 0, y: 15 }}
+                whileInView={{
+                  opacity: 1,
+                  y: 0,
+                }}
+                viewport={{ once: true }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.5,
+                  delay: reduceMotion ? 0 : 0.1,
+                }}
+                className="mt-6 max-w-md text-sm leading-[1.85] text-muted sm:text-base"
+              >
+                Your AI infrastructure should accelerate innovation, not drain
+                your budget. Discover cost-saving opportunities and make every
+                token work smarter.
+              </motion.p>
+
+              {/* Key benefits */}
+
+              <div className="mt-7 space-y-3">
+                {[
+                  "Understand your actual AI cost drivers",
+                  "Discover quality-aware model alternatives",
+                  "Get transparent, actionable savings estimates",
+                ].map((benefit, index) => (
+                  <motion.div
+                    key={benefit}
+                    initial={reduceMotion ? false : { opacity: 0, x: -10 }}
+                    whileInView={{
+                      opacity: 1,
+                      x: 0,
+                    }}
+                    viewport={{ once: true }}
+                    transition={{
+                      duration: reduceMotion ? 0 : 0.4,
+                      delay: reduceMotion ? 0 : index * 0.08,
+                    }}
+                    className="flex items-center gap-3"
+                  >
+                    <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/8 text-primary">
+                      <Check size={13} strokeWidth={2.5} />
+                    </div>
+
+                    <span className="text-sm text-foreground/80">
+                      {benefit}
+                    </span>
+                  </motion.div>
+                ))}
+              </div>
+
+              {/* Primary and secondary actions */}
+
+              <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                {/* Primary CTA */}
+
+                <motion.div
+                  whileHover={reduceMotion ? undefined : { y: -3 }}
+                  whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                >
+                  <Link
+                    to="/optimizer"
+                    className="group relative isolate inline-flex min-h-14 w-full items-center justify-center gap-3 overflow-hidden rounded-xl border border-primary bg-primary px-6 text-sm font-bold text-background shadow-[0_4px_0_#789B16,0_10px_35px_#C2F52720] transition-shadow hover:shadow-[0_4px_0_#789B16,0_10px_45px_#C2F52740]"
+                  >
+                    {/* Button shine */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 -z-10 -translate-x-full bg-linear-to-r from-transparent via-white/50 to-transparent transition-transform duration-700 group-hover:translate-x-full motion-reduce:hidden"
+                    />
+                    <Zap size={18} fill="currentColor" />
+                    Optimize My Costs
+                    <ArrowUpRight
+                      size={18}
+                      className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none"
+                    />
+                  </Link>
+                </motion.div>
+
+                {/* Secondary CTA */}
+
+                <Link
+                  to="/methodology"
+                  className="group inline-flex min-h-14 items-center justify-center gap-3 rounded-xl border border-white/10 bg-white/3 px-6 text-sm font-medium text-foreground transition-colors hover:border-primary/30 hover:text-primary"
+                >
+                  How It Works
+                  <ArrowRight
+                    size={17}
+                    className="transition-transform group-hover:translate-x-1 motion-reduce:transform-none"
+                  />
+                </Link>
+              </div>
+
+              {/* Trust note */}
+
+              <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <span className="flex items-center gap-1.5 text-xs text-muted">
+                  <ShieldCheck size={14} className="text-primary" />
+                  No sign-up required
+                </span>
+
+                <span
+                  aria-hidden="true"
+                  className="hidden size-1 rounded-full bg-muted/50 sm:block"
+                />
+
+                <span className="flex items-center gap-1.5 text-xs text-muted">
+                  <Sparkles size={14} className="text-primary" />
+                  Free cost analysis
+                </span>
+              </div>
             </div>
 
-            <InfinityScene />
+            {/* RIGHT — INTERACTIVE 3D SCENE */}
 
-            <h2
-              id="cta-heading"
-              className="mt-7 font-display text-[clamp(2.8rem,7vw,6.5rem)] leading-[0.98] font-bold tracking-[-0.06em]"
-            >
-              <FlipWords words={["Spend", "Less."]} />
-              <span className="mt-2 block">
-                <FlipWords
-                  words={["Build", "More."]}
-                  className="bg-linear-to-b from-[#e3ff8b] via-primary to-[#8db51a] bg-clip-text text-transparent"
-                />
-              </span>
-            </h2>
-
-            <motion.p
-              initial={reduce ? false : { opacity: 0, y: 15 }}
-              whileInView={{ opacity: 1, y: 0 }}
+            <motion.div
+              initial={
+                reduceMotion
+                  ? false
+                  : {
+                      opacity: 0,
+                      scale: 0.92,
+                    }
+              }
+              whileInView={{
+                opacity: 1,
+                scale: 1,
+              }}
               viewport={{ once: true }}
-              transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.3 }}
-              className="mx-auto mt-7 max-w-xl text-sm leading-relaxed text-muted sm:text-lg"
+              transition={{
+                duration: reduceMotion ? 0 : 0.8,
+                ease,
+              }}
+              className="relative min-w-0"
             >
-              Stop letting unnecessary AI costs slow you down. Discover smarter
-              models, identify potential savings and make every token count.
-            </motion.p>
-
-            <SavingsPeek />
-
-            <div className="mt-7 flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
-              <MagneticButton to="/optimizer" primary>
-                <Zap size={18} fill="currentColor" />
-                Optimize My Costs
-                <ArrowUpRight
-                  size={19}
-                  className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none"
-                />
-              </MagneticButton>
-
-              <MagneticButton to="/methodology">
-                Explore Methodology
-                <ArrowRight
-                  size={17}
-                  className="transition-transform group-hover:translate-x-1 motion-reduce:transform-none"
-                />
-              </MagneticButton>
-            </div>
-
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
-              {trustIndicators.map(({ icon: Icon, label }) => (
-                <div key={label} className="flex items-center gap-2">
-                  <Icon size={15} strokeWidth={1.8} className="text-primary" />
-                  <span className="text-xs text-muted">{label}</span>
-                </div>
-              ))}
-            </div>
+              <OptimizationProcessor />
+            </motion.div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 border-t border-white/5 bg-background/40 px-6 py-4 sm:justify-between sm:px-8">
+          {/* Platform indicators */}
+
+          <div className="relative grid grid-cols-1 border-t border-white/8 bg-background/40 sm:grid-cols-3">
+            {indicators.map(({ icon: Icon, value, label }, index) => (
+              <div
+                key={label}
+                className={`group flex items-center gap-4 px-6 py-6 transition-colors hover:bg-primary/3 sm:px-8 ${
+                  index !== 0
+                    ? "border-t border-white/8 sm:border-t-0 sm:border-l"
+                    : ""
+                }`}
+              >
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/5 text-primary transition-shadow group-hover:shadow-[0_0_25px_#C2F52715]">
+                  <Icon size={22} strokeWidth={1.5} />
+                </div>
+
+                <div>
+                  <p className="font-display text-2xl font-semibold tracking-tight text-foreground">
+                    {value}
+                  </p>
+
+                  <p className="mt-1 text-xs text-muted">{label}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Technical status bar */}
+
+          <div className="flex flex-wrap items-center justify-center gap-3 border-t border-white/5 bg-background/60 px-6 py-4 sm:justify-between sm:px-8">
             <div className="flex items-center gap-2">
-              <motion.span
-                animate={reduce ? undefined : { opacity: [1, 0.3, 1] }}
-                transition={{ duration: 1.8, repeat: Infinity }}
-                className="size-1.5 rounded-full bg-primary shadow-[0_0_10px_#C2F527]"
-              />
+              <Activity size={13} className="text-primary" />
+
               <span className="font-mono text-[9px] tracking-wider text-muted uppercase">
-                Built for developers and innovators
+                Intelligent cost optimization
               </span>
             </div>
+
             <span className="font-mono text-[9px] tracking-wider text-primary/80 uppercase">
               Every token counts.
             </span>

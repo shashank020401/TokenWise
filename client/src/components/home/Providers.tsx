@@ -288,7 +288,7 @@ const Providers = () => {
   return (
     <section
       aria-labelledby="providers-heading"
-      className="relative isolate overflow-hidden pt-20 pb-12 sm:pt-24 sm:pb-12"
+      className="relative isolate overflow-hidden pt-12 pb-8 sm:pt-16 sm:pb-10"
     >
       {/* Background Lighting */}
 
@@ -346,7 +346,7 @@ const Providers = () => {
 
       {/* Infinite Marquee */}
 
-      <div className="relative mx-auto mt-12 max-w-[1600px]">
+      <div className="relative mx-auto mt-10 max-w-[1600px] sm:mt-12">
         {/* Gradient Edge Masking */}
 
         <div
@@ -370,7 +370,7 @@ const Providers = () => {
 
       {/* Provider Highlights */}
 
-      <div className="mx-auto mt-12 max-w-4xl px-5">
+      <div className="mx-auto mt-10 max-w-4xl px-5 sm:mt-12">
         <div className="relative grid grid-cols-1 divide-y divide-border overflow-hidden rounded-2xl border border-white/8 bg-surface/60 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <div
             aria-hidden="true"
@@ -422,7 +422,7 @@ const Providers = () => {
 
       <div
         aria-hidden="true"
-        className="mx-auto mt-12 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/15 to-transparent"
+        className="mx-auto mt-10 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/15 to-transparent sm:mt-12"
       />
 
       {/* Marquee Animation Styles */}
