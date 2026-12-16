@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
+import Navbar from "../components/common/Navbar";
 
 const MainLayout = () => {
   const { pathname } = useLocation();
@@ -79,6 +80,7 @@ const MainLayout = () => {
       </div>
 
       {/* Navbar will be added here */}
+      <Navbar />
 
       {/* Page Content */}
       <motion.main
