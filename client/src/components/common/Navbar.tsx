@@ -112,14 +112,22 @@ const BrandLogo = () => {
       <motion.span
         aria-hidden="true"
         animate={{ opacity: 0.35 }}
-        transition={{ duration: 3, repeat: 0, ease: "easeInOut" }}
+        transition={{
+          duration: reduceMotion ? 0 : 3,
+          repeat: 0,
+          ease: "easeInOut",
+        }}
         className="pointer-events-none absolute -inset-2 rounded-full bg-primary/20 blur-2xl"
       />
 
       {/* Idle 3D swing */}
       <motion.div
         animate={{ rotateY: 0 }}
-        transition={{ duration: 6, repeat: 0, ease: "easeInOut" }}
+        transition={{
+          duration: reduceMotion ? 0 : 6,
+          repeat: 0,
+          ease: "easeInOut",
+        }}
         style={{ transformStyle: "preserve-3d" }}
       >
         {/* Pointer tilt */}
