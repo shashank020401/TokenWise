@@ -288,7 +288,7 @@ const Providers = () => {
   return (
     <section
       aria-labelledby="providers-heading"
-      className="relative isolate overflow-hidden py-20 sm:py-24"
+      className="relative isolate overflow-hidden pt-20 pb-12 sm:pt-24 sm:pb-12"
     >
       {/* Background Lighting */}
 
@@ -422,7 +422,7 @@ const Providers = () => {
 
       <div
         aria-hidden="true"
-        className="mx-auto mt-20 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/15 to-transparent"
+        className="mx-auto mt-12 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/15 to-transparent"
       />
 
       {/* Marquee Animation Styles */}

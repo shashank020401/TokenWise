@@ -337,6 +337,7 @@ const DesktopLinks = () => {
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 30);
+  const [isHidden, setIsHidden] = useState(false);
   const { key: locationKey } = useLocation();
   const [menu, setMenu] = useState({ key: locationKey, open: false });
   const isMenuOpen = menu.key === locationKey && menu.open;
@@ -344,6 +345,7 @@ const Navbar = () => {
 
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const lastScrollY = useRef(window.scrollY);
 
   const tilt = useTilt(3, 2);
   const glare = useMotionTemplate`radial-gradient(320px circle at ${tilt.glareX} ${tilt.glareY}, rgba(194,245,39,0.2), transparent 70%)`;
@@ -352,10 +354,24 @@ const Navbar = () => {
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 25 });
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 30);
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      const scrollDelta = currentScrollY - lastScrollY.current;
+
+      setIsScrolled(currentScrollY > 30);
+
+      if (isMenuOpen || currentScrollY <= 100) {
+        setIsHidden(false);
+      } else if (Math.abs(scrollDelta) > 5) {
+        setIsHidden(scrollDelta > 0);
+      }
+
+      lastScrollY.current = currentScrollY;
+    };
+
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [isMenuOpen]);
 
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -399,8 +415,16 @@ const Navbar = () => {
     >
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: -60, scale: 0.9 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: "spring", stiffness: 140, damping: 16 }}
+        animate={{
+          opacity: isHidden ? 0 : 1,
+          y: isHidden ? "-120%" : 0,
+          scale: 1,
+        }}
+        transition={
+          reduceMotion
+            ? { duration: 0 }
+            : { type: "spring", stiffness: 140, damping: 16 }
+        }
         className="relative mx-auto max-w-6xl"
       >
         <div
