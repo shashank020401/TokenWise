@@ -132,3 +132,73 @@ section[id],
     scroll-behavior: auto;
   }
 }
+
+/* ========================================= */
+/* TOKENWISE WORKLOAD RANGE SLIDER           */
+/* ========================================= */
+
+.tokenwise-range {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 24px;
+  background: transparent;
+  outline: none;
+}
+
+.tokenwise-range::-webkit-slider-runnable-track {
+  height: 8px;
+  background: transparent;
+  border-radius: 999px;
+}
+
+.tokenwise-range::-moz-range-track {
+  height: 8px;
+  background: transparent;
+  border-radius: 999px;
+}
+
+.tokenwise-range::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -6px;
+  border-radius: 50%;
+  border: 3px solid #09090b;
+  background: #c2f527;
+  box-shadow:
+    0 0 0 1px #c2f52780,
+    0 0 15px #c2f52750;
+  cursor: grab;
+}
+
+.tokenwise-range::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 3px solid #09090b;
+  background: #c2f527;
+  box-shadow:
+    0 0 0 1px #c2f52780,
+    0 0 15px #c2f52750;
+  cursor: grab;
+}
+
+.tokenwise-range:active::-webkit-slider-thumb {
+  cursor: grabbing;
+}
+
+.tokenwise-range:active::-moz-range-thumb {
+  cursor: grabbing;
+}
+
+.tokenwise-range:focus-visible {
+  outline: 2px solid #c2f527;
+  outline-offset: 5px;
+  border-radius: 999px;
+}
+
+select option {
+  background-color: #141417;
+  color: #fafafa;
+}

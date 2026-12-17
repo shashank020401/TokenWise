@@ -3,12 +3,11 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   motion,
   AnimatePresence,
-  useMotionTemplate,
   useMotionValue,
+  useMotionTemplate,
+  useSpring,
   useReducedMotion,
   useScroll,
-  useSpring,
-  useTransform,
 } from "motion/react";
 
 import {
@@ -21,249 +20,298 @@ import {
   BookOpen,
   Zap,
   ShieldCheck,
+  Command,
+  ChevronRight,
 } from "lucide-react";
 
 import { Link, NavLink, useLocation } from "react-router-dom";
 
-/* File lives at public/logo.png */
-const LOGO_SRC = `${import.meta.env.BASE_URL}logo.png`;
+/* ====================================================== */
+/* CONFIGURATION                                          */
+/* ====================================================== */
+
+const ease = [0.22, 1, 0.36, 1] as const;
 
 const navLinks = [
-  { name: "Home", path: "/", icon: House },
-  { name: "Optimizer", path: "/optimizer", icon: Calculator },
-  { name: "Methodology", path: "/methodology", icon: BookOpen },
+  {
+    label: "Home",
+    path: "/",
+    icon: House,
+  },
+  {
+    label: "Optimizer",
+    path: "/optimizer",
+    icon: Calculator,
+  },
+  {
+    label: "Methodology",
+    path: "/methodology",
+    icon: BookOpen,
+  },
 ];
 
-/* Floating particles inside the bar */
-const PARTICLES = [
-  { left: "12%", top: "70%", size: 3, delay: 0 },
-  { left: "27%", top: "25%", size: 2, delay: 1.2 },
-  { left: "44%", top: "78%", size: 2, delay: 0.6 },
-  { left: "61%", top: "20%", size: 3, delay: 2 },
-  { left: "73%", top: "72%", size: 2, delay: 1.6 },
-  { left: "90%", top: "30%", size: 2, delay: 0.3 },
-];
-
-/* Sparks that burst from the CTA on hover */
-const SPARKS = [
-  { x: -18, y: -22 },
-  { x: 22, y: -26 },
-  { x: 58, y: -18 },
-  { x: -52, y: 16 },
-  { x: 30, y: 24 },
-  { x: 70, y: 12 },
-];
-
-/* ---------------------------------- */
-/* Pointer tilt + glare hook          */
-/* ---------------------------------- */
-
-const useTilt = (maxX: number, maxY: number) => {
-  const reduceMotion = useReducedMotion();
-
-  const px = useMotionValue(0.5);
-  const py = useMotionValue(0.5);
-
-  const smoothX = useSpring(px, { stiffness: 160, damping: 18 });
-  const smoothY = useSpring(py, { stiffness: 160, damping: 18 });
-
-  const rotateX = useTransform(smoothY, [0, 1], [maxX, -maxX]);
-  const rotateY = useTransform(smoothX, [0, 1], [-maxY, maxY]);
-  const glareX = useTransform(smoothX, (v) => `${v * 100}%`);
-  const glareY = useTransform(smoothY, (v) => `${v * 100}%`);
-
-  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    if (reduceMotion || event.pointerType !== "mouse") return;
-
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    px.set(Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)));
-    py.set(Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)));
-  };
-
-  const onPointerLeave = () => {
-    px.set(0.5);
-    py.set(0.5);
-  };
-
-  return { rotateX, rotateY, glareX, glareY, onPointerMove, onPointerLeave };
-};
-
-/* ---------------------------------- */
-/* Extruded 3D Logo                   */
-/* ---------------------------------- */
+/* ====================================================== */
+/* INTERACTIVE 3D BRAND LOGO                              */
+/* ====================================================== */
 
 const BrandLogo = () => {
   const reduceMotion = useReducedMotion();
-  const tilt = useTilt(12, 12);
-  const imageClass =
-    "h-auto w-[150px] object-contain sm:w-[190px]";
+
+  const rotateX = useMotionValue(0);
+  const rotateY = useMotionValue(0);
+
+  const springX = useSpring(rotateX, {
+    stiffness: 160,
+    damping: 22,
+  });
+
+  const springY = useSpring(rotateY, {
+    stiffness: 160,
+    damping: 22,
+  });
+
+  const handlePointerMove = (event: PointerEvent<HTMLAnchorElement>) => {
+    if (reduceMotion || event.pointerType !== "mouse") {
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    if (!rect.width || !rect.height) return;
+
+    const x = (event.clientX - rect.left) / rect.width;
+
+    const y = (event.clientY - rect.top) / rect.height;
+
+    rotateX.set(-(y - 0.5) * 18);
+    rotateY.set((x - 0.5) * 18);
+  };
+
+  const resetRotation = () => {
+    rotateX.set(0);
+    rotateY.set(0);
+  };
 
   return (
     <Link
       to="/"
       aria-label="TokenWise home"
-      onPointerMove={tilt.onPointerMove}
-      onPointerLeave={tilt.onPointerLeave}
-      className="group/logo relative block shrink-0 rounded-xl"
-      style={{ perspective: 500 }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={resetRotation}
+      style={{ perspective: 800 }}
+      className="group relative flex shrink-0 items-center rounded-xl"
     >
-      {/* Breathing glow */}
-      <motion.span
-        aria-hidden="true"
-        animate={{ opacity: 0.35 }}
-        transition={{
-          duration: reduceMotion ? 0 : 3,
-          repeat: 0,
-          ease: "easeInOut",
-        }}
-        className="pointer-events-none absolute -inset-2 rounded-full bg-primary/20 blur-2xl"
-      />
-
-      {/* Idle 3D swing */}
       <motion.div
-        animate={{ rotateY: 0 }}
-        transition={{
-          duration: reduceMotion ? 0 : 6,
-          repeat: 0,
-          ease: "easeInOut",
+        style={{
+          rotateX: reduceMotion ? 0 : springX,
+          rotateY: reduceMotion ? 0 : springY,
+          transformStyle: "preserve-3d",
         }}
-        style={{ transformStyle: "preserve-3d" }}
+        className="relative"
       >
-        {/* Pointer tilt */}
-        <motion.div
-          style={{
-            rotateX: tilt.rotateX,
-            rotateY: tilt.rotateY,
-            transformStyle: "preserve-3d",
-          }}
-          className="relative"
-        >
-          {/* Stacked copies give the logo real thickness */}
-          {[5, 4, 3, 2, 1].map((layer) => (
-            <img
-              key={layer}
-              src={LOGO_SRC}
-              alt=""
-              aria-hidden="true"
-              draggable={false}
-              className={`pointer-events-none absolute inset-0 opacity-70 brightness-[0.3] ${imageClass}`}
-              style={{ transform: `translateZ(${-layer * 2}px)` }}
-            />
-          ))}
+        {/* Ambient brand lighting */}
 
-          <img
-            src={LOGO_SRC}
-            alt="TokenWise — Spend Less. Build More."
-            width={272}
-            height={84}
-            draggable={false}
-            className={`relative ${imageClass}`}
-          />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-xl bg-primary/10 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100"
+        />
 
-          {/* Light sweep clipped to the logo shape */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden"
-            style={{
-              transform: "translateZ(1px)",
-              maskImage: `url(${LOGO_SRC})`,
-              WebkitMaskImage: `url(${LOGO_SRC})`,
-              maskSize: "contain",
-              WebkitMaskSize: "contain",
-              maskRepeat: "no-repeat",
-              WebkitMaskRepeat: "no-repeat",
-              maskPosition: "center",
-              WebkitMaskPosition: "center",
-            }}
-          >
-            <span className="absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/80 to-transparent transition-transform duration-1000 group-hover/logo:translate-x-full motion-reduce:hidden" />
-          </span>
-        </motion.div>
+        {/* Official TokenWise logo */}
+
+        <img
+          src={`${import.meta.env.BASE_URL}logo.png`}
+          alt="TokenWise"
+          width={180}
+          height={60}
+          decoding="async"
+          className="relative h-auto w-[145px] object-contain sm:w-[165px] xl:w-[180px]"
+        />
       </motion.div>
     </Link>
   );
 };
 
-/* ---------------------------------- */
-/* 3D Magnetic CTA with sparks        */
-/* ---------------------------------- */
+/* ====================================================== */
+/* DESKTOP NAVIGATION                                     */
+/* ====================================================== */
 
-const OptimizeButton = () => {
+const DesktopNavigation = () => {
   const reduceMotion = useReducedMotion();
-  const [isHovered, setIsHovered] = useState(false);
+
+  const { pathname } = useLocation();
+
+  const [hoveredPath, setHoveredPath] = useState<string | null>(null);
+
+  const isActivePath = (path: string) => {
+    if (path === "/") {
+      return pathname === "/";
+    }
+
+    return pathname === path || pathname.startsWith(`${path}/`);
+  };
+
+  return (
+    <nav
+      aria-label="Main navigation"
+      onMouseLeave={() => setHoveredPath(null)}
+      className="relative hidden items-center gap-1 rounded-2xl border border-white/5 bg-black/20 p-1.5 lg:flex"
+    >
+      {navLinks.map(({ label, path, icon: Icon }) => {
+        const isActive = isActivePath(path);
+
+        const isHighlighted =
+          hoveredPath === path || (hoveredPath === null && isActive);
+
+        return (
+          <NavLink
+            key={path}
+            to={path}
+            end={path === "/"}
+            onMouseEnter={() => setHoveredPath(path)}
+            className={`group relative isolate flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors xl:px-5 ${
+              isActive ? "text-primary" : "text-muted hover:text-foreground"
+            }`}
+          >
+            {/* Sliding metallic indicator */}
+
+            {isHighlighted && (
+              <motion.span
+                aria-hidden="true"
+                layoutId={reduceMotion ? undefined : "navbar-active-dock"}
+                transition={{
+                  type: "spring",
+                  stiffness: 380,
+                  damping: 32,
+                  duration: reduceMotion ? 0 : undefined,
+                }}
+                className="pointer-events-none absolute inset-0 -z-10 rounded-xl border border-white/10 bg-linear-to-b from-white/8 to-white/3 shadow-[inset_0_1px_0_#ffffff0D,0_4px_12px_#00000030]"
+              />
+            )}
+
+            {/* Navigation icon */}
+
+            <Icon
+              size={16}
+              strokeWidth={1.8}
+              className={
+                isActive
+                  ? "text-primary"
+                  : "text-muted transition-colors group-hover:text-primary"
+              }
+            />
+
+            {/* Rolling text animation */}
+
+            <span className="relative h-5 overflow-hidden">
+              <span className="block transition-transform duration-300 group-hover:-translate-y-full motion-reduce:transform-none">
+                {label}
+              </span>
+
+              <span
+                aria-hidden="true"
+                className="absolute top-full left-0 block text-primary transition-transform duration-300 group-hover:-translate-y-full motion-reduce:hidden"
+              >
+                {label}
+              </span>
+            </span>
+
+            {/* Active navigation light */}
+
+            {isActive && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-5 -bottom-px h-px bg-linear-to-r from-transparent via-primary to-transparent shadow-[0_0_10px_#C2F527]"
+              />
+            )}
+          </NavLink>
+        );
+      })}
+    </nav>
+  );
+};
+
+/* ====================================================== */
+/* MAGNETIC OPTIMIZE BUTTON                               */
+/* ====================================================== */
+
+interface OptimizeButtonProps {
+  mobile?: boolean;
+  onClick?: () => void;
+}
+
+const OptimizeButton = ({ mobile = false, onClick }: OptimizeButtonProps) => {
+  const reduceMotion = useReducedMotion();
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const springX = useSpring(x, { stiffness: 250, damping: 18 });
-  const springY = useSpring(y, { stiffness: 250, damping: 18 });
+
+  const springX = useSpring(x, {
+    stiffness: 200,
+    damping: 22,
+  });
+
+  const springY = useSpring(y, {
+    stiffness: 200,
+    damping: 22,
+  });
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (reduceMotion || event.pointerType !== "mouse") return;
+    if (reduceMotion || mobile || event.pointerType !== "mouse") {
+      return;
+    }
 
     const rect = event.currentTarget.getBoundingClientRect();
-    x.set((event.clientX - rect.left - rect.width / 2) * 0.2);
-    y.set((event.clientY - rect.top - rect.height / 2) * 0.25);
+
+    x.set((event.clientX - rect.left - rect.width / 2) * 0.08);
+
+    y.set((event.clientY - rect.top - rect.height / 2) * 0.12);
   };
 
   return (
     <div
-      onPointerEnter={(event) => setIsHovered(event.pointerType === "mouse")}
       onPointerMove={handlePointerMove}
       onPointerLeave={() => {
-        setIsHovered(false);
         x.set(0);
         y.set(0);
       }}
+      className={mobile ? "w-full" : "shrink-0"}
     >
-      <motion.div style={{ x: springX, y: springY }} className="relative">
-        {/* Sparks */}
-        {!reduceMotion &&
-          SPARKS.map((spark, i) => (
-            <motion.span
-              key={i}
-              aria-hidden="true"
-              initial={false}
-              animate={
-                isHovered
-                  ? {
-                      x: spark.x,
-                      y: spark.y,
-                      opacity: [0, 1, 0],
-                      scale: [0, 1, 0],
-                    }
-                  : { x: 0, y: 0, opacity: 0, scale: 0 }
-              }
-              transition={{
-                duration: 0.9,
-                delay: i * 0.07,
-                repeat: 0,
-              }}
-              className="pointer-events-none absolute top-1/2 left-1/2 size-1.5 rounded-full bg-primary shadow-[0_0_8px_#C2F527]"
-            />
-          ))}
-
-        {/* Solid 3D base */}
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 translate-y-1.5 rounded-full bg-[color-mix(in_srgb,#C2F527_42%,black)] shadow-[0_14px_30px_#C2F52745]"
-        />
-
+      <motion.div
+        style={{
+          x: reduceMotion ? 0 : springX,
+          y: reduceMotion ? 0 : springY,
+        }}
+        whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+        className="relative"
+      >
         <Link
           to="/optimizer"
-          className="group/cta relative inline-flex min-h-11 items-center justify-center gap-2.5 overflow-hidden rounded-full bg-linear-to-b from-[color-mix(in_srgb,#C2F527_70%,white)] to-primary px-5 text-sm font-bold text-background shadow-[inset_0_1px_0_#ffffffb0,inset_0_-3px_6px_#00000025] transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-1.5"
+          onClick={onClick}
+          className={`group relative isolate inline-flex min-h-12 items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-primary bg-linear-to-b from-[#D5FF63] to-primary px-5 text-sm font-bold text-[#09090B] shadow-[0_3px_0_#789B16,0_8px_25px_#C2F52720] transition-shadow duration-300 hover:shadow-[0_3px_0_#789B16,0_8px_35px_#C2F52740] ${
+            mobile ? "w-full" : ""
+          }`}
         >
+          {/* Metallic button reflection */}
+
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -translate-x-full skew-x-[-20deg] bg-linear-to-r from-transparent via-white/70 to-transparent transition-transform duration-700 group-hover/cta:translate-x-full motion-reduce:hidden"
+            className="pointer-events-none absolute inset-x-3 top-0 h-px bg-linear-to-r from-transparent via-white/90 to-transparent"
           />
 
-          <Zap size={15} fill="currentColor" className="relative" />
-          <span className="relative whitespace-nowrap">Optimize Now</span>
+          {/* Animated light sweep */}
+
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 -translate-x-full skew-x-[-20deg] bg-linear-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 group-hover:translate-x-full motion-reduce:hidden"
+          />
+
+          <Zap size={17} fill="currentColor" strokeWidth={1.8} />
+
+          <span>Optimize Now</span>
+
           <ArrowUpRight
-            size={16}
-            strokeWidth={2.4}
-            className="relative transition-transform duration-300 group-hover/cta:rotate-45"
+            size={17}
+            className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none"
           />
         </Link>
       </motion.div>
@@ -271,435 +319,453 @@ const OptimizeButton = () => {
   );
 };
 
-/* ---------------------------------- */
-/* Desktop links with liquid pill     */
-/* ---------------------------------- */
+/* ====================================================== */
+/* MOBILE NAVIGATION                                      */
+/* ====================================================== */
 
-const DesktopLinks = () => {
+interface MobileNavigationProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const MobileNavigation = ({ isOpen, onClose }: MobileNavigationProps) => {
   const reduceMotion = useReducedMotion();
-  const { pathname } = useLocation();
-  const [hovered, setHovered] = useState<string | null>(null);
-
-  const spring = reduceMotion
-    ? { duration: 0 }
-    : { type: "spring" as const, stiffness: 380, damping: 28 };
 
   return (
-    <div
-      onPointerLeave={() => setHovered(null)}
-      className="relative hidden items-center gap-1 rounded-full border border-white/8 bg-background/70 p-1.5 shadow-[inset_0_3px_10px_#00000090,0_1px_0_#ffffff12] lg:flex"
-    >
-      {navLinks.map((link) => {
-        const Icon = link.icon;
-        const isActive = pathname === link.path;
+    <AnimatePresence initial={false}>
+      {isOpen && (
+        <motion.div
+          id="mobile-navigation"
+          initial={
+            reduceMotion
+              ? false
+              : {
+                  opacity: 0,
+                  y: -12,
+                  scale: 0.98,
+                }
+          }
+          animate={{
+            opacity: 1,
+            y: 0,
+            scale: 1,
+          }}
+          exit={{
+            opacity: 0,
+            y: reduceMotion ? 0 : -8,
+            scale: reduceMotion ? 1 : 0.98,
+          }}
+          transition={{
+            duration: reduceMotion ? 0 : 0.25,
+            ease,
+          }}
+          className="absolute inset-x-0 top-[calc(100%+10px)] isolate overflow-hidden rounded-[24px] border border-white/10 bg-[#101013] p-4 shadow-[0_25px_80px_#00000080] lg:hidden"
+        >
+          {/* Decorative ambient lighting */}
 
-        return (
-          <motion.div
-            key={link.path}
-            whileHover={reduceMotion ? undefined : { y: -3 }}
-            whileTap={reduceMotion ? undefined : { y: 1, scale: 0.96 }}
-            onPointerEnter={() => setHovered(link.path)}
-          >
-            <NavLink
-              to={link.path}
-              end={link.path === "/"}
-              className={`group relative flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors duration-300 ${
-                isActive
-                  ? "text-background"
-                  : "text-muted hover:text-foreground"
-              }`}
-            >
-              {hovered === link.path && !isActive && (
-                <motion.span
-                  layoutId="tokenwise-hover-pill"
-                  transition={spring}
-                  className="absolute inset-0 rounded-full border border-white/10 bg-white/8 shadow-[0_6px_14px_#00000070]"
-                />
-              )}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 -right-20 size-52 rounded-full bg-primary/10 blur-[70px]"
+          />
 
-              {isActive && (
-                <motion.span
-                  layoutId="tokenwise-active-pill"
-                  transition={spring}
-                  className="absolute inset-0 rounded-full bg-primary shadow-[0_4px_0_color-mix(in_srgb,#C2F527_42%,black),0_8px_22px_#C2F52755,inset_0_1px_0_#ffffff90]"
-                />
-              )}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-10 top-0 h-px bg-linear-to-r from-transparent via-primary/50 to-transparent"
+          />
 
-              <Icon
-                size={15}
-                strokeWidth={2}
-                className="relative transition-transform duration-500 motion-safe:group-hover:[transform:rotateY(360deg)]"
-              />
-              <span className="relative">{link.name}</span>
-            </NavLink>
-          </motion.div>
-        );
-      })}
-    </div>
+          {/* Menu header */}
+
+          <div className="relative mb-4 flex items-center justify-between px-2 pt-2">
+            <div className="flex items-center gap-2">
+              <Command size={15} className="text-primary" />
+
+              <span className="font-mono text-[10px] tracking-[0.18em] text-muted uppercase">
+                Navigation
+              </span>
+            </div>
+
+            <span className="rounded-md border border-primary/15 bg-primary/5 px-2 py-1 font-mono text-[9px] text-primary">
+              TOKENWISE
+            </span>
+          </div>
+
+          {/* Mobile navigation links */}
+
+          <nav aria-label="Mobile navigation" className="relative space-y-2">
+            {navLinks.map(({ label, path, icon: Icon }, index) => (
+              <motion.div
+                key={path}
+                initial={reduceMotion ? false : { opacity: 0, x: -12 }}
+                animate={{
+                  opacity: 1,
+                  x: 0,
+                }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.25,
+                  delay: reduceMotion ? 0 : index * 0.05,
+                }}
+              >
+                <NavLink
+                  to={path}
+                  end={path === "/"}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `group flex min-h-14 items-center justify-between gap-3 rounded-xl border p-3 transition-colors ${
+                      isActive
+                        ? "border-primary/25 bg-primary/5 text-primary"
+                        : "border-white/5 bg-white/3 text-foreground hover:border-primary/15"
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`flex size-10 items-center justify-center rounded-lg border ${
+                            isActive
+                              ? "border-primary/20 bg-primary/10 text-primary"
+                              : "border-border bg-background text-muted"
+                          }`}
+                        >
+                          <Icon size={18} strokeWidth={1.7} />
+                        </div>
+
+                        <span className="text-sm font-medium">{label}</span>
+                      </div>
+
+                      <ChevronRight
+                        size={17}
+                        className={isActive ? "text-primary" : "text-muted"}
+                      />
+                    </>
+                  )}
+                </NavLink>
+              </motion.div>
+            ))}
+          </nav>
+
+          {/* Mobile primary action */}
+
+          <div className="relative mt-5 border-t border-white/8 pt-5">
+            <OptimizeButton mobile onClick={onClose} />
+          </div>
+
+          {/* Mobile trust information */}
+
+          <div className="relative mt-5 flex items-center justify-center gap-2 pb-1">
+            <ShieldCheck size={14} className="text-primary" />
+
+            <span className="text-[11px] text-muted">
+              Free optimization. No account required.
+            </span>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 
-/* ---------------------------------- */
-/* Main Navbar                        */
-/* ---------------------------------- */
+/* ====================================================== */
+/* MAIN NAVBAR                                            */
+/* ====================================================== */
 
 const Navbar = () => {
-  const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 30);
-  const [isHidden, setIsHidden] = useState(false);
-  const { key: locationKey } = useLocation();
-  const [menu, setMenu] = useState({ key: locationKey, open: false });
-  const isMenuOpen = menu.key === locationKey && menu.open;
   const reduceMotion = useReducedMotion();
 
-  const headerRef = useRef<HTMLElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const lastScrollY = useRef(window.scrollY);
+  const location = useLocation();
 
-  const tilt = useTilt(3, 2);
-  const glare = useMotionTemplate`radial-gradient(320px circle at ${tilt.glareX} ${tilt.glareY}, rgba(194,245,39,0.2), transparent 70%)`;
+  const navbarRef = useRef<HTMLElement>(null);
+
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  const [isScrolled, setIsScrolled] = useState(
+    () => typeof window !== "undefined" && window.scrollY > 24,
+  );
+
+  const [menuLocation, setMenuLocation] = useState<string | null>(null);
+
+  const isMenuOpen = menuLocation === location.key;
+
+  const closeMenu = () => {
+    setMenuLocation(null);
+  };
 
   const { scrollYProgress } = useScroll();
-  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 25 });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 30,
+  });
+
+  /* Cursor-responsive lighting */
+
+  const mouseX = useMotionValue(-500);
+  const mouseY = useMotionValue(-500);
+
+  const spotlight = useMotionTemplate`
+    radial-gradient(
+      260px circle at ${mouseX}px ${mouseY}px,
+      #C2F52712,
+      transparent 80%
+    )
+  `;
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (reduceMotion || event.pointerType !== "mouse") {
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    mouseX.set(event.clientX - rect.left);
+    mouseY.set(event.clientY - rect.top);
+  };
+
+  /* Scroll-responsive navigation */
 
   useEffect(() => {
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      const scrollDelta = currentScrollY - lastScrollY.current;
-
-      setIsScrolled(currentScrollY > 30);
-
-      if (isMenuOpen || currentScrollY <= 100) {
-        setIsHidden(false);
-      } else if (Math.abs(scrollDelta) > 5) {
-        setIsHidden(scrollDelta > 0);
-      }
-
-      lastScrollY.current = currentScrollY;
+      setIsScrolled(window.scrollY > 24);
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [isMenuOpen]);
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
+  /* Close mobile menu on route changes */
+
+  useEffect(() => {
+    return () => {
+      setMenuLocation(null);
+    };
+  }, [location.key]);
+
+  /* Mobile menu interactions */
 
   useEffect(() => {
     if (!isMenuOpen) return;
 
-    const handleEscape = (event: KeyboardEvent) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setMenu({ key: locationKey, open: false });
+        setMenuLocation(null);
         menuButtonRef.current?.focus();
       }
     };
 
-    const handleOutside = (event: globalThis.PointerEvent) => {
-      if (!headerRef.current?.contains(event.target as Node)) {
-        setMenu({ key: locationKey, open: false });
+    const handleOutsideClick = (event: globalThis.PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !navbarRef.current?.contains(event.target)
+      ) {
+        setMenuLocation(null);
       }
     };
 
-    document.addEventListener("keydown", handleEscape);
-    document.addEventListener("pointerdown", handleOutside);
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+
+    const handleResize = () => {
+      if (desktopQuery.matches) {
+        setMenuLocation(null);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+
+    desktopQuery.addEventListener("change", handleResize);
 
     return () => {
-      document.removeEventListener("keydown", handleEscape);
-      document.removeEventListener("pointerdown", handleOutside);
-    };
-  }, [isMenuOpen, locationKey]);
+      document.removeEventListener("keydown", handleKeyDown);
 
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(min-width: 1024px)");
-    const handleResize = () => {
-      if (mediaQuery.matches) setMenu({ key: locationKey, open: false });
-    };
+      document.removeEventListener("pointerdown", handleOutsideClick);
 
-    mediaQuery.addEventListener("change", handleResize);
-    return () => mediaQuery.removeEventListener("change", handleResize);
-  }, [locationKey]);
+      desktopQuery.removeEventListener("change", handleResize);
+    };
+  }, [isMenuOpen]);
 
   return (
     <header
-      ref={headerRef}
-      className="sticky top-0 z-50 w-full px-3 pt-4 sm:px-6 sm:pt-6"
+      ref={navbarRef}
+      className="sticky top-0 z-50 w-full px-3 pt-3 sm:px-6 sm:pt-4"
     >
       <motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: -60, scale: 0.9 }}
+        initial={reduceMotion ? false : { opacity: 0, y: -20 }}
         animate={{
-          opacity: isHidden ? 0 : 1,
-          y: isHidden ? "-120%" : 0,
-          scale: 1,
+          opacity: 1,
+          y: 0,
         }}
-        transition={
-          reduceMotion
-            ? { duration: 0 }
-            : { type: "spring", stiffness: 140, damping: 16 }
-        }
-        className="relative mx-auto max-w-6xl"
+        transition={{
+          duration: reduceMotion ? 0 : 0.6,
+          ease,
+        }}
+        className={`relative mx-auto transition-[max-width] duration-500 motion-reduce:transition-none ${
+          isScrolled ? "max-w-6xl" : "max-w-7xl"
+        }`}
       >
+        {/* Outer metallic frame */}
+
         <div
-          onPointerMove={tilt.onPointerMove}
-          onPointerLeave={tilt.onPointerLeave}
-          style={{ perspective: 1100 }}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={() => {
+            mouseX.set(-500);
+            mouseY.set(-500);
+          }}
+          className={`relative isolate rounded-[22px] border p-1 transition-all duration-500 motion-reduce:transition-none ${
+            isScrolled
+              ? "border-white/12 bg-[#17171A]/95 shadow-[0_12px_50px_#00000060]"
+              : "border-white/10 bg-[#17171A]/80 shadow-[0_8px_35px_#00000030]"
+          }`}
         >
-          <motion.nav
-            aria-label="Main navigation"
-            style={{
-              rotateX: tilt.rotateX,
-              rotateY: tilt.rotateY,
-              transformStyle: "preserve-3d",
-            }}
-            className={`group/bar relative flex items-center justify-between gap-4 px-4 transition-[padding] duration-300 sm:px-6 ${
-              isScrolled ? "py-2" : "py-3.5"
+          {/* Outer metallic reflection */}
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-12 top-0 h-px bg-linear-to-r from-transparent via-white/25 to-transparent"
+          />
+
+          {/* Interactive spotlight */}
+
+          <motion.div
+            aria-hidden="true"
+            style={{ background: spotlight }}
+            className="pointer-events-none absolute inset-0 -z-10 rounded-[22px]"
+          />
+
+          {/* Inner navigation surface */}
+
+          <div
+            className={`relative flex items-center justify-between gap-3 rounded-[18px] border border-white/5 bg-[#09090B]/90 px-3 backdrop-blur-xl transition-[padding] duration-500 motion-reduce:transition-none sm:px-5 xl:px-6 ${
+              isScrolled ? "py-2" : "py-3"
             }`}
           >
-            {/* Slab layers under the glass */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-5 inset-y-0 rounded-full bg-primary/25 blur-md"
-              style={{ transform: "translateZ(-30px) translateY(14px)" }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-full border border-primary/20 bg-background"
-              style={{ transform: "translateZ(-12px) translateY(5px)" }}
-            />
+            {/* Left — Brand */}
 
-            {/* Glass face: aurora, particles, glare */}
-            <div
-              aria-hidden="true"
-              className={`pointer-events-none absolute inset-0 overflow-hidden rounded-full border backdrop-blur-xl transition-colors duration-500 ${
-                isScrolled
-                  ? "border-primary/20 bg-background/95"
-                  : "border-white/12 bg-surface/80"
-              }`}
-            >
-              <motion.span
-                animate={
-                  reduceMotion ? undefined : { x: ["-60%", "420%", "-60%"] }
-                }
-                transition={{
-                  duration: 14,
-                  repeat: 0,
-                  ease: "easeInOut",
-                }}
-                className="absolute -top-10 left-0 h-28 w-1/5 rounded-full bg-primary/15 blur-3xl"
-              />
-
-              {!reduceMotion &&
-                PARTICLES.map((p) => (
-                  <motion.span
-                    key={p.left}
-                    animate={{ y: [0, -12, 0], opacity: [0.15, 0.8, 0.15] }}
-                    transition={{
-                      duration: 4,
-                      delay: p.delay,
-                      repeat: 0,
-                    }}
-                    className="absolute rounded-full bg-primary"
-                    style={{
-                      left: p.left,
-                      top: p.top,
-                      width: p.size,
-                      height: p.size,
-                    }}
-                  />
-                ))}
-
-              <motion.span
-                style={{ background: glare }}
-                className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover/bar:opacity-100"
-              />
-
-              <span className="absolute inset-x-16 top-0 h-px bg-linear-to-r from-transparent via-white/40 to-transparent" />
-            </div>
-
-            {/* Light beam running around the border */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden rounded-full p-[1.5px]"
-              style={{
-                mask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
-                maskComposite: "exclude",
-                WebkitMaskComposite: "xor",
-              }}
-            >
-              <motion.span
-                animate={reduceMotion ? undefined : { rotate: 360 }}
-                transition={{ duration: 6, repeat: 0, ease: "linear" }}
-                style={{ x: "-50%", y: "-50%" }}
-                className="absolute top-1/2 left-1/2 block aspect-square w-[110%] bg-[conic-gradient(transparent_0_20%,#C2F527_27%,transparent_32%_70%,#C2F527_77%,transparent_82%)]"
-              />
-            </div>
-
-            {/* Scroll progress */}
-            <motion.div
-              aria-hidden="true"
-              style={{ scaleX: reduceMotion ? scrollYProgress : progress }}
-              className="pointer-events-none absolute inset-x-10 bottom-0 h-0.5 origin-left rounded-full bg-primary shadow-[0_0_12px_#C2F527]"
-            />
-
-            {/* Content floats above the glass at different depths */}
-            <div className="relative shrink-0 [transform-style:preserve-3d] [transform:translateZ(30px)]">
+            <div className="flex min-w-0 items-center gap-4">
               <BrandLogo />
+
+              <div
+                aria-hidden="true"
+                className="hidden h-8 w-px bg-linear-to-b from-transparent via-white/15 to-transparent xl:block"
+              />
             </div>
 
-            <div className="hidden [transform:translateZ(22px)] lg:block">
-              <DesktopLinks />
-            </div>
+            {/* Center — Desktop Navigation */}
 
-            <div className="relative hidden shrink-0 items-center gap-4 [transform:translateZ(34px)] lg:flex">
-              <div className="hidden items-center gap-2 xl:flex">
+            <DesktopNavigation />
+
+            {/* Right — Desktop Actions */}
+
+            <div className="hidden shrink-0 items-center gap-4 lg:flex">
+              {/* Free optimization indicator */}
+
+              <div className="hidden items-center gap-2 2xl:flex">
                 <span className="relative flex size-2">
-                  <span
-                    aria-hidden="true"
-                    className="absolute size-full animate-ping rounded-full bg-primary opacity-50 motion-reduce:animate-none"
-                  />
-                  <span className="relative size-2 rounded-full bg-primary shadow-[0_0_10px_#C2F527]" />
+                  <span className="absolute inset-0 rounded-full bg-primary/50 blur-[4px]" />
+
+                  <span className="relative size-2 rounded-full bg-primary" />
                 </span>
-                <span className="font-mono text-[10px] tracking-wide text-muted uppercase">
-                  Free Tool
+
+                <span className="font-mono text-[10px] text-muted">
+                  FREE TOOL
                 </span>
               </div>
 
               <OptimizeButton />
             </div>
 
-            {/* Mobile actions */}
-            <div className="relative flex items-center gap-3 [transform:translateZ(26px)] lg:hidden">
-              <div className="hidden sm:block">
-                <OptimizeButton />
-              </div>
+            {/* Right — Mobile Actions */}
+
+            <div className="flex shrink-0 items-center gap-2 lg:hidden">
+              <Link
+                to="/optimizer"
+                aria-label="Open cost optimizer"
+                onClick={closeMenu}
+                className="group hidden min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-3.5 text-xs font-bold text-background sm:inline-flex"
+              >
+                <Zap size={15} fill="currentColor" />
+                Optimize
+                <ArrowRight
+                  size={14}
+                  className="transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none"
+                />
+              </Link>
+
+              {/* Animated menu button */}
 
               <motion.button
                 ref={menuButtonRef}
                 type="button"
-                whileTap={reduceMotion ? undefined : { scale: 0.9, y: 3 }}
-                onClick={() => setMenu({ key: locationKey, open: !isMenuOpen })}
                 aria-label={
                   isMenuOpen ? "Close navigation menu" : "Open navigation menu"
                 }
                 aria-expanded={isMenuOpen}
                 aria-controls={isMenuOpen ? "mobile-navigation" : undefined}
-                className="flex size-11 items-center justify-center rounded-full border border-primary/25 bg-background text-foreground shadow-[0_4px_0_#00000090,inset_0_1px_0_#ffffff25] transition-colors hover:text-primary"
+                onClick={() =>
+                  setMenuLocation(isMenuOpen ? null : location.key)
+                }
+                whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+                className={`relative flex size-11 items-center justify-center overflow-hidden rounded-xl border transition-colors ${
+                  isMenuOpen
+                    ? "border-primary/30 bg-primary/10 text-primary"
+                    : "border-white/10 bg-white/5 text-foreground hover:text-primary"
+                }`}
               >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
-                    key={isMenuOpen ? "close" : "open"}
-                    initial={reduceMotion ? false : { opacity: 0, rotate: -90 }}
-                    animate={{ opacity: 1, rotate: 0 }}
-                    exit={{ opacity: 0, rotate: reduceMotion ? 0 : 90 }}
-                    transition={{ duration: reduceMotion ? 0 : 0.15 }}
+                    key={isMenuOpen ? "close" : "menu"}
+                    initial={
+                      reduceMotion
+                        ? false
+                        : {
+                            opacity: 0,
+                            rotate: -45,
+                            scale: 0.7,
+                          }
+                    }
+                    animate={{
+                      opacity: 1,
+                      rotate: 0,
+                      scale: 1,
+                    }}
+                    exit={{
+                      opacity: 0,
+                      rotate: reduceMotion ? 0 : 45,
+                      scale: reduceMotion ? 1 : 0.7,
+                    }}
+                    transition={{
+                      duration: reduceMotion ? 0 : 0.15,
+                    }}
                   >
                     {isMenuOpen ? <X size={21} /> : <Menu size={21} />}
                   </motion.span>
                 </AnimatePresence>
               </motion.button>
             </div>
-          </motion.nav>
+          </div>
+
+          {/* Bottom reading progress track */}
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-6 bottom-0 h-px overflow-hidden rounded-full bg-white/5"
+          >
+            <motion.div
+              style={{
+                scaleX: reduceMotion ? scrollYProgress : smoothProgress,
+                transformOrigin: "left",
+              }}
+              className="h-full w-full bg-linear-to-r from-[#526615] via-primary to-[#E5FF96] shadow-[0_0_10px_#C2F527]"
+            />
+          </div>
         </div>
 
-        {/* Mobile menu: 3D fold-down with flipping cards */}
-        <div
-          className="absolute inset-x-0 top-[calc(100%+16px)] lg:hidden"
-          style={{ perspective: 1000 }}
-        >
-          <AnimatePresence>
-            {isMenuOpen && (
-              <motion.div
-                id="mobile-navigation"
-                initial={
-                  reduceMotion
-                    ? false
-                    : { opacity: 0, rotateX: -70, scale: 0.9 }
-                }
-                animate={{ opacity: 1, rotateX: 0, scale: 1 }}
-                exit={{ opacity: 0, rotateX: reduceMotion ? 0 : -50 }}
-                transition={
-                  reduceMotion
-                    ? { duration: 0 }
-                    : { type: "spring", stiffness: 210, damping: 20 }
-                }
-                style={{ transformOrigin: "top center" }}
-                className="max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-3xl border border-primary/25 bg-surface/98 p-4 shadow-[0_8px_0_#00000080,0_35px_80px_#000000b0] backdrop-blur-xl"
-              >
-                <div className="flex items-center justify-between px-3 pt-1 pb-4">
-                  <span className="font-mono text-[10px] tracking-[0.2em] text-muted uppercase">
-                    Explore TokenWise
-                  </span>
-                  <span className="size-2 rounded-full bg-primary shadow-[0_0_10px_#C2F527]" />
-                </div>
+        {/* Mobile navigation drawer */}
 
-                <nav
-                  aria-label="Mobile navigation"
-                  className="flex flex-col gap-3"
-                >
-                  {navLinks.map((link, index) => {
-                    const Icon = link.icon;
-
-                    return (
-                      <motion.div
-                        key={link.path}
-                        initial={
-                          reduceMotion
-                            ? false
-                            : { opacity: 0, rotateX: -90, y: -10 }
-                        }
-                        animate={{ opacity: 1, rotateX: 0, y: 0 }}
-                        transition={{
-                          delay: reduceMotion ? 0 : 0.1 + index * 0.09,
-                          type: "spring",
-                          stiffness: 220,
-                          damping: 18,
-                        }}
-                        style={{ transformPerspective: 700 }}
-                      >
-                        <NavLink
-                          to={link.path}
-                          end={link.path === "/"}
-                          onClick={() => setMenu({ key: locationKey, open: false })}
-                          className={({ isActive }) =>
-                            `flex min-h-15 items-center justify-between rounded-2xl border px-3 text-sm font-semibold shadow-[0_4px_0_#00000070,inset_0_1px_0_#ffffff12] transition-transform active:translate-y-1 ${
-                              isActive
-                                ? "border-primary bg-primary text-background"
-                                : "border-white/8 bg-background/60 text-muted"
-                            }`
-                          }
-                        >
-                          <span className="flex items-center gap-3">
-                            <span className="flex size-10 items-center justify-center rounded-xl border border-current/20 bg-current/10">
-                              <Icon size={18} />
-                            </span>
-                            {link.name}
-                          </span>
-                          <ArrowUpRight size={17} />
-                        </NavLink>
-                      </motion.div>
-                    );
-                  })}
-                </nav>
-
-                <Link
-                  to="/optimizer"
-                  onClick={() => setMenu({ key: locationKey, open: false })}
-                  className="group mt-5 flex min-h-13 items-center justify-center gap-3 rounded-full bg-primary px-5 text-sm font-bold text-background shadow-[0_5px_0_color-mix(in_srgb,#C2F527_42%,black),0_14px_34px_#C2F52735] transition-transform active:translate-y-1"
-                >
-                  <Zap size={17} fill="currentColor" />
-                  Optimize Now
-                  <ArrowRight
-                    size={18}
-                    className="transition-transform group-hover:translate-x-1"
-                  />
-                </Link>
-
-                <div className="mt-5 flex items-center justify-center gap-2">
-                  <ShieldCheck size={15} className="text-primary" />
-                  <span className="font-mono text-[10px] tracking-wider text-muted">
-                    FREE · NO LOGIN REQUIRED
-                  </span>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        <MobileNavigation isOpen={isMenuOpen} onClose={closeMenu} />
       </motion.div>
     </header>
   );
