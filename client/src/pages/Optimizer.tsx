@@ -1,4 +1,6 @@
+import { Button } from "../components/ui";
 import {
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -22,7 +24,8 @@ import {
   Cpu,
 } from "lucide-react";
 
-import { Link } from "react-router-dom";
+import { analyzeWorkloads, normalizeOptimizerError } from "../services/optimizerService";
+import { Link, useNavigate } from "react-router-dom";
 
 /* ====================================================== */
 /* COMPONENTS                                             */
@@ -65,7 +68,7 @@ const ease = [0.22, 1, 0.36, 1] as const;
  * and verifying the complete pricing catalog.
  */
 
-const ANALYSIS_AVAILABLE = false;
+const ANALYSIS_AVAILABLE = import.meta.env.VITE_ANALYSIS_ENABLED === "true";
 
 type Workspace = ReturnType<typeof useWorkloads>;
 
@@ -229,23 +232,10 @@ const ResetConfirmation = ({
             </div>
 
             <div className="mt-5 flex flex-wrap justify-end gap-3">
-              <button
-                type="button"
-                onClick={onCancel}
-                className="min-h-10 rounded-xl border border-border px-4 text-xs text-muted hover:text-foreground"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                onClick={onConfirm}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-red-400/20 bg-red-400/10 px-4 text-xs font-semibold text-red-300 hover:bg-red-400/20"
-              >
-                <RotateCcw size={15} />
-
+              <Button variant="secondary" size="sm" onClick={onCancel}>Cancel</Button>
+              <Button variant="danger" size="sm" onClick={onConfirm} leftIcon={<RotateCcw size={15} />}>
                 Reset Workspace
-              </button>
+              </Button>
             </div>
           </div>
         </motion.div>
@@ -378,7 +368,7 @@ const TrustPanel = () => (
 /* ====================================================== */
 
 const WorkspaceBranding = () => (
-  <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
+  <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
     <div className="flex items-center gap-3">
       <img
         src={`${import.meta.env.BASE_URL}logo.png`}
@@ -496,6 +486,11 @@ const WorkspaceNotification = ({
 /* ====================================================== */
 
 const Optimizer = () => {
+  const navigate = useNavigate();
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
   const reduceMotion = useReducedMotion();
 
   const workspace = useWorkloads();
@@ -780,7 +775,8 @@ const Optimizer = () => {
   /* ANALYZE COSTS                                        */
   /* ---------------------------------------------------- */
 
-  const handleAnalyze = () => {
+  const handleAnalyze = async () => {
+    if (!ANALYSIS_AVAILABLE || pending.current) return;
     setAnalysisError(null);
 
     const result =
@@ -792,17 +788,18 @@ const Optimizer = () => {
       return;
     }
 
-    /*
-     * Backend integration pending.
-     *
-     * Later:
-     * POST /api/optimizer/analyze
-     * Navigate to /results/:id
-     */
-
-    setAnalysisError(
-      "The cost analysis service is not connected yet."
-    );
+    const controller = new AbortController();
+    pending.current = controller;
+    setIsAnalyzing(true);
+    try {
+      const { reportId } = await analyzeWorkloads(result.data, controller.signal);
+      if (!controller.signal.aborted) navigate("/results/" + encodeURIComponent(reportId));
+    } catch (error) {
+      if (!controller.signal.aborted) setAnalysisError(normalizeOptimizerError(error).message);
+    } finally {
+      pending.current = null;
+      if (!controller.signal.aborted) setIsAnalyzing(false);
+    }
   };
 
   return (
@@ -863,7 +860,7 @@ const Optimizer = () => {
 
         {/* Main workspace grid */}
 
-        <div className="mt-7 grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_390px]">
+        <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_390px]">
           {/* ========================================== */}
           {/* LEFT COLUMN                                */}
           {/* ========================================== */}
@@ -956,7 +953,7 @@ const Optimizer = () => {
               analysisAvailable={
                 ANALYSIS_AVAILABLE
               }
-              isAnalyzing={false}
+              isAnalyzing={isAnalyzing}
               analysisError={
                 analysisError
               }
@@ -964,6 +961,12 @@ const Optimizer = () => {
                 handleAnalyze
               }
             />
+
+            {import.meta.env.DEV && (
+              <Link to="/results/demo" className="inline-flex items-center gap-2 text-sm text-primary hover:underline">
+                Preview results with sample data <ArrowUpRight size={16} />
+              </Link>
+            )}
 
             {/* Optimization settings */}
 

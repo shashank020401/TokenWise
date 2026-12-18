@@ -287,8 +287,9 @@ const Providers = () => {
 
   return (
     <section
+      id="providers"
       aria-labelledby="providers-heading"
-      className="relative isolate overflow-hidden pt-12 pb-8 sm:pt-16 sm:pb-10"
+      className="relative isolate scroll-mt-28 overflow-hidden py-8 sm:py-10"
     >
       {/* Background Lighting */}
 

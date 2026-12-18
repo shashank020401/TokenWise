@@ -729,12 +729,13 @@ const WorkflowDashboard = ({ activeStep }: { activeStep: number }) => {
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={activeStep}
-                  initial={reduce ? false : { opacity: 0, rotateY: 18, x: 30 }}
+                  initial={reduce ? false : { opacity: 0, rotateY: 6, x: 14 }}
                   animate={{ opacity: 1, rotateY: 0, x: 0 }}
                   exit={{
                     opacity: 0,
-                    rotateY: reduce ? 0 : -18,
-                    x: reduce ? 0 : -30,
+                    rotateY: reduce ? 0 : -4,
+                    x: reduce ? 0 : -10,
+                    transition: { duration: reduce ? 0 : 0.15 },
                   }}
                   transition={{ duration: reduce ? 0 : 0.4, ease }}
                   style={preserve3d}
@@ -857,7 +858,7 @@ const HowItWorks = () => {
     <section
       id="how-it-works"
       aria-labelledby="workflow-heading"
-      className="relative isolate overflow-hidden py-12 sm:py-16"
+      className="relative isolate scroll-mt-28 overflow-hidden"
     >
       {/* Background */}
       <div
@@ -886,7 +887,7 @@ const HowItWorks = () => {
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         {/* Heading */}
         <motion.div
-          initial={reduce ? false : { opacity: 0, y: 25 }}
+          initial={reduce ? false : { opacity: 0, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: reduce ? 0 : 0.6, ease }}
@@ -1002,9 +1003,9 @@ const HowItWorks = () => {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeStep}
-                initial={reduce ? false : { opacity: 0, x: -24 }}
+                initial={reduce ? false : { opacity: 0, x: 14 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: reduce ? 0 : 16 }}
+                exit={{ opacity: 0, x: reduce ? 0 : -10, transition: { duration: reduce ? 0 : 0.15 } }}
                 transition={{ duration: reduce ? 0 : 0.38, ease }}
               >
                 <div className="relative mb-6 inline-block">
@@ -1143,9 +1144,13 @@ const HowItWorks = () => {
         </p>
       </div>
 
-      <div
+      <motion.div
         aria-hidden="true"
-        className="mx-auto mt-12 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/20 to-transparent sm:mt-16"
+        initial={reduce ? false : { opacity: 0, scaleX: 0.7 }}
+        whileInView={{ opacity: 1, scaleX: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.55, ease: "easeOut" }}
+        className="mx-auto my-12 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/20 to-transparent sm:my-16"
       />
     </section>
   );

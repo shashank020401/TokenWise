@@ -116,10 +116,11 @@ export const useOptimizationResults = (
   /* REPORT STATE                                         */
   /* ==================================================== */
 
+  const activeId = enabled && reportId?.trim() ? reportId : undefined;
   const [reportState, setReportState] =
     useState<ReportState>(() => ({
-      reportId,
-      state: createIdleState(),
+      reportId: activeId,
+      state: activeId ? createLoadingState() : createIdleState(),
     }));
 
   const [shareAction, setShareAction] =
@@ -182,7 +183,7 @@ export const useOptimizationResults = (
   /* FETCH OPTIMIZATION REPORT                            */
   /* ==================================================== */
 
-  const fetchReport = useCallback(async () => {
+  const requestReport = useCallback(async () => {
     if (!enabled || !reportId?.trim()) {
       return null;
     }
@@ -195,82 +196,47 @@ export const useOptimizationResults = (
 
     reportController.current = controller;
 
-    setReportState({
-      reportId,
-      state: createLoadingState(),
-    });
+    const isCurrent = () =>
+      !controller.signal.aborted && reportController.current === controller;
 
-    try {
-      const result = await getOptimizationReport(
-        reportId,
-        controller.signal
-      );
-
-      if (
-        controller.signal.aborted ||
-        reportController.current !== controller
-      ) {
+    return getOptimizationReport(reportId, controller.signal)
+      .then((result) => {
+        if (!isCurrent()) return null;
+        setReportState({
+          reportId,
+          state: { status: "success", report: result, error: null },
+        });
+        return result;
+      })
+      .catch((error: unknown) => {
+        if (!isCurrent()) return null;
+        setReportState({
+          reportId,
+          state: { status: "error", report: null, error: normalizeOptimizerError(error) },
+        });
         return null;
-      }
-
-      setReportState({
-        reportId,
-        state: {
-          status: "success",
-          report: result,
-          error: null,
-        },
+      })
+      .finally(() => {
+        if (isCurrent()) reportController.current = null;
       });
-
-      return result;
-    } catch (error) {
-      if (
-        controller.signal.aborted ||
-        reportController.current !== controller
-      ) {
-        return null;
-      }
-
-      setReportState({
-        reportId,
-        state: {
-          status: "error",
-          report: null,
-          error: normalizeOptimizerError(error),
-        },
-      });
-
-      return null;
-    } finally {
-      if (reportController.current === controller) {
-        reportController.current = null;
-      }
-    }
   }, [enabled, reportId]);
 
   /* ==================================================== */
   /* AUTOMATIC FETCH & CLEANUP                            */
   /* ==================================================== */
 
+  // Reset before rendering a different report, including when disabled.
+  if (reportState.reportId !== activeId) {
+    setReportState({
+      reportId: activeId,
+      state: activeId ? createLoadingState() : createIdleState(),
+    });
+    setShareAction({ reportId: activeId, state: createActionState() });
+    setLeadAction({ reportId: activeId, state: createActionState() });
+  }
+
   useEffect(() => {
-    setShareAction({
-      reportId,
-      state: createActionState(),
-    });
-
-    setLeadAction({
-      reportId,
-      state: createActionState(),
-    });
-
-    if (enabled && reportId?.trim()) {
-      void fetchReport();
-    } else {
-      setReportState({
-        reportId,
-        state: createIdleState(),
-      });
-    }
+    if (activeId) void requestReport();
 
     return () => {
       reportController.current?.abort();
@@ -281,7 +247,14 @@ export const useOptimizationResults = (
       shareController.current = null;
       leadController.current = null;
     };
-  }, [enabled, reportId, fetchReport]);
+  }, [activeId, requestReport]);
+
+  const fetchReport = useCallback(() => {
+    if (activeId) {
+      setReportState({ reportId: activeId, state: createLoadingState() });
+    }
+    return requestReport();
+  }, [activeId, requestReport]);
 
   /* ==================================================== */
   /* RETRY REPORT                                         */

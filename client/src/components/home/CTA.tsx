@@ -559,7 +559,7 @@ const CTA = () => {
     <section
       id="cta"
       aria-labelledby="cta-heading"
-      className="relative isolate overflow-hidden py-20 sm:py-28"
+      className="relative isolate scroll-mt-28 overflow-hidden pb-16 sm:pb-20"
     >
       {/* Section ambient background */}
 

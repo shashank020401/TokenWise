@@ -506,7 +506,7 @@ const CostPreview = () => {
     <section
       id="cost-preview"
       aria-labelledby="cost-preview-heading"
-      className="relative isolate overflow-hidden pt-8 pb-14 sm:pb-20"
+      className="relative isolate scroll-mt-28 overflow-hidden py-8 sm:pb-12"
     >
       {/* Background */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">

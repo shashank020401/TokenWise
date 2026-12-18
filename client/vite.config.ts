@@ -3,7 +3,8 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  cacheDir: mode === "e2e" ? "node_modules/.vite-e2e" : undefined,
   devtools: {
     // Remove this `apply` property to enable devtools for build as well
     apply: "serve",
@@ -12,4 +13,4 @@ export default defineConfig({
   optimizeDeps: {
     include: ["react-is", "recharts"],
   },
-});
+}));

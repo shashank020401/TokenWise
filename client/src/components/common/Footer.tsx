@@ -1,4 +1,4 @@
-import type { PointerEvent } from "react";
+import { useState, type PointerEvent } from "react";
 
 import {
   motion,
@@ -50,9 +50,9 @@ const footerLinks = [
     title: "Transparency",
     links: [
       { label: "Privacy Policy", to: "/privacy" },
-      { label: "Pricing Sources", to: "/methodology#pricing-sources" },
-      { label: "Model Quality", to: "/methodology#model-tiers" },
-      { label: "Calculation Methods", to: "/methodology#calculations" },
+      { label: "Calculation Rules", to: "/methodology#rules" },
+      { label: "Optimization Strategies", to: "/methodology#strategies" },
+      { label: "Cost Calculator", to: "/methodology#calculator" },
     ],
   },
 ];
@@ -327,7 +327,7 @@ const StatusPanel = () => {
 const Footer = () => {
   const reduceMotion = useReducedMotion();
 
-  const currentYear = new Date().getFullYear();
+  const [currentYear] = useState(() => new Date().getFullYear());
 
   const mouseX = useMotionValue(-500);
   const mouseY = useMotionValue(-500);

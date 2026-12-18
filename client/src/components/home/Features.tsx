@@ -680,7 +680,7 @@ const Features = () => {
     <section
       id="features"
       aria-labelledby="features-heading"
-      className="relative isolate overflow-hidden py-12 sm:py-16"
+      className="relative isolate scroll-mt-28 overflow-hidden pt-8 sm:pt-12"
     >
       {/* Global Section Background */}
 
@@ -898,9 +898,13 @@ const Features = () => {
 
       {/* Section Divider */}
 
-      <div
+      <motion.div
         aria-hidden="true"
-        className="mx-auto mt-12 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/20 to-transparent sm:mt-16"
+        initial={reduceMotion ? false : { opacity: 0, scaleX: 0.7 }}
+        whileInView={{ opacity: 1, scaleX: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.55, ease: "easeOut" }}
+        className="mx-auto my-12 h-px max-w-6xl bg-linear-to-r from-transparent via-primary/20 to-transparent sm:my-16"
       />
     </section>
   );

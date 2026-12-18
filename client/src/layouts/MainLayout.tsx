@@ -5,16 +5,21 @@ import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
 
 const MainLayout = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash, key } = useLocation();
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
+    const target = hash && document.getElementById(hash.slice(1));
+    if (target) {
+      target.scrollIntoView({ behavior: "instant" });
+      return;
+    }
     window.scrollTo({
       top: 0,
       left: 0,
       behavior: "instant",
     });
-  }, [pathname]);
+  }, [pathname, hash, key]);
 
   return (
     <div className="relative isolate flex min-h-dvh flex-col overflow-x-clip bg-background font-sans text-foreground">

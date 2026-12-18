@@ -202,21 +202,30 @@ export const useWorkloads = () => {
   /* ==================================================== */
 
   useEffect(() => {
-    try {
-      localStorage.setItem(
-        WORKLOAD_STORAGE_KEY,
-        JSON.stringify(configuration)
-      );
+    // Defer the write until after paint, but flush before navigation or tab suspension.
+    let pending = true;
+    const save = () => {
+      if (!pending) return;
+      pending = false;
+      try {
+        localStorage.setItem(WORKLOAD_STORAGE_KEY, JSON.stringify(configuration));
+        setIsPersisted(true);
+      } catch {
+        setIsPersisted(false);
+        setStorageError(
+          "Your changes could not be saved locally. " +
+          "They may be lost when you refresh the page."
+        );
+      }
+    };
 
-      setIsPersisted(true);
-    } catch {
-      setIsPersisted(false);
-
-      setStorageError(
-        "Your changes could not be saved locally. " +
-        "They may be lost when you refresh the page."
-      );
-    }
+    const timer = window.setTimeout(save, 80);
+    window.addEventListener("pagehide", save);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pagehide", save);
+      save();
+    };
   }, [configuration]);
 
   /* ==================================================== */
