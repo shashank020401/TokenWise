@@ -3,31 +3,65 @@ import type {
   Response,
 } from "express";
 
+/* ====================================================== */
+/* CONFIGURATION                                          */
+/* ====================================================== */
+
 import { env } from "../config/env.js";
 
+import {
+  checkDatabaseHealth,
+} from "../config/database.js";
+
 /* ====================================================== */
-/* SERVER HEALTH                                          */
+/* SERVER HEALTH CHECK                                    */
 /* ====================================================== */
 
-export const getHealth = (
+export const getHealth = async (
   _req: Request,
   res: Response
-): void => {
-  res.setHeader("Cache-Control", "no-store");
+): Promise<void> => {
+  /* Check Database Connectivity */
 
-  res.status(200).json({
-    success: true,
+  const databaseHealthy =
+    await checkDatabaseHealth();
 
-    status: "healthy",
+  /* Prevent Cached Health Responses */
 
-    service: env.APP_NAME,
+  res.setHeader(
+    "Cache-Control",
+    "no-store"
+  );
 
-    version: env.APP_VERSION,
+  /* Health Response */
 
-    timestamp: new Date().toISOString(),
+  res
+    .status(databaseHealthy ? 200 : 503)
+    .json({
+      success: databaseHealthy,
 
-    uptime: Math.floor(process.uptime()),
-  });
+      status: databaseHealthy
+        ? "healthy"
+        : "degraded",
+
+      service: env.APP_NAME,
+
+      version: env.APP_VERSION,
+
+      timestamp: new Date().toISOString(),
+
+      uptime: Math.floor(
+        process.uptime()
+      ),
+
+      services: {
+        api: "operational",
+
+        database: databaseHealthy
+          ? "connected"
+          : "disconnected",
+      },
+    });
 };
 
 /* ====================================================== */

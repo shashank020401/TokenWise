@@ -1,0 +1,13 @@
+// ======================================================
+// TOKENWISE DATABASE SCHEMA
+// Spend Less. Build More.
+// ======================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
