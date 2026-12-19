@@ -4,10 +4,21 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/src/loading.css" />
     <title>TokenWise | Spend Less. Build More.</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="tw-loading" role="status" aria-label="Loading TokenWise">
+        <div class="tw-scene" aria-hidden="true">
+          <div class="tw-stack">
+            <i></i><i></i><i></i>
+          </div>
+        </div>
+        <img src="/logo.png" alt="TokenWise" width="216" height="72" />
+        <span>Loading</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

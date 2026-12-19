@@ -1,19 +1,45 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
+
+/* ====================================================== */
+/* COMMON COMPONENTS                                      */
+/* ====================================================== */
+
 import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
 
+/* ====================================================== */
+/* TOKI — TOKENWISE AI BUDDY                               */
+/* ====================================================== */
+
+import { Toki } from "../components/chatbot";
+
+/* ====================================================== */
+/* MAIN LAYOUT                                            */
+/* ====================================================== */
+
 const MainLayout = () => {
   const { pathname, hash, key } = useLocation();
+
   const reduceMotion = useReducedMotion();
 
+  /* ==================================================== */
+  /* SCROLL MANAGEMENT                                    */
+  /* ==================================================== */
+
   useEffect(() => {
-    const target = hash && document.getElementById(hash.slice(1));
+    const target =
+      hash && document.getElementById(hash.slice(1));
+
     if (target) {
-      target.scrollIntoView({ behavior: "instant" });
+      target.scrollIntoView({
+        behavior: "instant",
+      });
+
       return;
     }
+
     window.scrollTo({
       top: 0,
       left: 0,
@@ -21,9 +47,17 @@ const MainLayout = () => {
     });
   }, [pathname, hash, key]);
 
+  /* ==================================================== */
+  /* LAYOUT RENDER                                        */
+  /* ==================================================== */
+
   return (
     <div className="relative isolate flex min-h-dvh flex-col overflow-x-clip bg-background font-sans text-foreground">
-      {/* Accessibility */}
+
+      {/* ============================================== */}
+      {/* ACCESSIBILITY                                  */}
+      {/* ============================================== */}
+
       <a
         href="#main-content"
         className="fixed top-4 left-4 z-100 -translate-y-24 rounded-lg bg-primary px-5 py-3 font-semibold text-background focus:translate-y-0"
@@ -31,21 +65,33 @@ const MainLayout = () => {
         Skip to content
       </a>
 
-      {/* Global Background */}
+      {/* ============================================== */}
+      {/* GLOBAL BACKGROUND                              */}
+      {/* ============================================== */}
+
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
       >
         {/* Base Background */}
+
         <div className="absolute inset-0 bg-background" />
 
         {/* Grid Pattern */}
+
         <div
           className="absolute inset-0 opacity-40"
           style={{
             backgroundImage: `
-              linear-gradient(#ffffff08 1px, transparent 1px),
-              linear-gradient(90deg, #ffffff08 1px, transparent 1px)
+              linear-gradient(
+                #ffffff08 1px,
+                transparent 1px
+              ),
+              linear-gradient(
+                90deg,
+                #ffffff08 1px,
+                transparent 1px
+              )
             `,
             backgroundSize: "64px 64px",
             maskImage:
@@ -54,6 +100,7 @@ const MainLayout = () => {
         />
 
         {/* Primary Ambient Glow */}
+
         <div
           className="absolute inset-0"
           style={{
@@ -68,6 +115,7 @@ const MainLayout = () => {
         />
 
         {/* Secondary Ambient Glow */}
+
         <div
           className="absolute inset-0"
           style={{
@@ -82,19 +130,36 @@ const MainLayout = () => {
         />
 
         {/* Bottom Fade */}
+
         <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-background" />
       </div>
 
-      {/* Navbar will be added here */}
+      {/* ============================================== */}
+      {/* NAVIGATION                                     */}
+      {/* ============================================== */}
+
       <Navbar />
 
-      {/* Page Content */}
+      {/* ============================================== */}
+      {/* ANIMATED PAGE CONTENT                          */}
+      {/* ============================================== */}
+
       <motion.main
         id="main-content"
         tabIndex={-1}
         key={pathname}
-        initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={
+          reduceMotion
+            ? false
+            : {
+                opacity: 0,
+                y: 8,
+              }
+        }
+        animate={{
+          opacity: 1,
+          y: 0,
+        }}
         transition={{
           duration: reduceMotion ? 0 : 0.3,
           ease: [0.22, 1, 0.36, 1],
@@ -104,8 +169,21 @@ const MainLayout = () => {
         <Outlet />
       </motion.main>
 
-      {/* Footer will be added here */}
-      <Footer/>
+      {/* ============================================== */}
+      {/* FOOTER                                         */}
+      {/* ============================================== */}
+
+      <Footer />
+
+      {/* ============================================== */}
+      {/* TOKI — TOKENWISE AI BUDDY                       */}
+      {/* ============================================== */}
+
+      <Toki
+        enabled={true}
+        defaultOpen={false}
+      />
+
     </div>
   );
 };

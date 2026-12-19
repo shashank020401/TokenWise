@@ -13,26 +13,17 @@ const Methodology = lazy(() => import("./pages/Methodology"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-const PageLoader = () => {
-  return (
-    <div
-      role="status"
-      className="flex min-h-[70vh] flex-col items-center justify-center gap-5"
-    >
-      <div className="relative flex size-14 items-center justify-center">
-        <div className="absolute inset-0 rounded-full border-2 border-primary/10" />
-
-        <div className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-primary motion-reduce:animate-none" />
-
-        <div className="size-3 rounded-full bg-primary shadow-[0_0_20px_#C2F527]" />
+const PageLoader = () => (
+  <div className="tw-loading" role="status" aria-label="Loading TokenWise">
+    <div className="tw-scene" aria-hidden="true">
+      <div className="tw-stack">
+        <i></i><i></i><i></i>
       </div>
-
-      <span className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
-        Loading TokenWise
-      </span>
     </div>
-  );
-};
+    <img src={`${import.meta.env.BASE_URL}logo.png`} alt="TokenWise" width="216" height="72" />
+    <span>Loading</span>
+  </div>
+);
 
 const App = () => {
   return (
