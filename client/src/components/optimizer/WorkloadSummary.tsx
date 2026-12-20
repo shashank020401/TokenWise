@@ -32,19 +32,19 @@ import {
 
 import type {
   Workload,
+  ModelCatalogEntry,
   WorkloadMetrics,
   OptimizationSettings,
 } from "../../types/workload";
 
-import {
-  getModelById,
-} from "../../data/modelCatalog";
+import type { useModelCatalog } from "../../hooks/useModelCatalog";
 
 /* ====================================================== */
 /* TYPES                                                  */
 /* ====================================================== */
 
 interface WorkloadSummaryProps {
+  catalog: ReturnType<typeof useModelCatalog>;
   workloads: Workload[];
   metrics: WorkloadMetrics;
   settings: OptimizationSettings;
@@ -57,6 +57,7 @@ interface WorkloadSummaryProps {
   analysisError?: string | null;
 
   onAnalyze: () => void;
+  onCancelAnalysis: () => void;
 }
 
 interface CostSummary {
@@ -105,7 +106,8 @@ const formatCurrency = (value: number) => {
 /* ====================================================== */
 
 const calculateCostSummary = (
-  workloads: Workload[]
+  workloads: Workload[],
+  models: ModelCatalogEntry[]
 ): CostSummary => {
   let inputCost = 0;
   let outputCost = 0;
@@ -114,9 +116,8 @@ const calculateCostSummary = (
   const unpricedWorkloads: Workload[] = [];
 
   for (const workload of workloads) {
-    const model = getModelById(
-      workload.provider,
-      workload.modelId
+    const model = models.find(item =>
+      item.provider === workload.provider && item.id === workload.modelId
     );
 
     if (!model) {
@@ -678,6 +679,7 @@ const ReadinessCheck = ({
 /* ====================================================== */
 
 const WorkloadSummary = ({
+  catalog,
   workloads,
   metrics,
   settings,
@@ -689,12 +691,13 @@ const WorkloadSummary = ({
   analysisError = null,
 
   onAnalyze,
+  onCancelAnalysis,
 }: WorkloadSummaryProps) => {
   const reduceMotion = useReducedMotion();
 
   const cost = useMemo(
-    () => calculateCostSummary(workloads),
-    [workloads]
+    () => calculateCostSummary(workloads, catalog.isReady ? catalog.models : []),
+    [workloads, catalog.isReady, catalog.models]
   );
 
   const hasWorkloads = workloads.length > 0;
@@ -779,9 +782,24 @@ const WorkloadSummary = ({
           hasWorkloads={hasWorkloads}
         />
 
+        {!catalog.isReady && (
+          <div role="status" className="rounded-xl border border-border bg-background/50 p-4 text-xs text-muted">
+            <p>{catalog.loading ? "Loading backend model pricing…" : catalog.error || "No model pricing is available."}</p>
+            {!catalog.loading && (
+              <button type="button" onClick={catalog.reload} className="mt-3 rounded-lg border border-primary/20 px-3 py-2 text-primary">
+                Reload Model Catalog
+              </button>
+            )}
+          </div>
+        )}
+        {catalog.isReady && (
+          <p className="text-[10px] leading-relaxed text-muted">
+            Backend pricing snapshot: {catalog.pricingVerifiedAt?.slice(0, 10) || "Unknown"} · {catalog.catalogVersion}
+          </p>
+        )}
         {/* Incomplete pricing warning */}
 
-        {cost.unpricedWorkloads.length > 0 && (
+        {catalog.isReady && cost.unpricedWorkloads.length > 0 && (
           <div
             role="status"
             className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4"
@@ -1051,7 +1069,7 @@ const WorkloadSummary = ({
 
           <span className="text-[11px] leading-relaxed">
             {isAnalyzing
-              ? "Analyzing your workload configuration..."
+              ? "Analyzing the submitted workload snapshot…"
               : analysisReady
                 ? "Ready to optimize your AI spending."
                 : !analysisAvailable
@@ -1114,6 +1132,13 @@ const WorkloadSummary = ({
           )}
         </motion.button>
 
+        {isAnalyzing && (
+          <button type="button" onClick={onCancelAnalysis}
+            className="min-h-10 w-full rounded-xl border border-border text-xs text-muted hover:text-foreground">
+            Stop Waiting
+          </button>
+        )}
+
         {/* Trust indicators */}
 
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
@@ -1139,10 +1164,9 @@ const WorkloadSummary = ({
         {/* Estimate disclosure */}
 
         <p className="text-center text-[10px] leading-relaxed text-muted">
-          Estimates use recorded standard token rates.
-          Optimization discounts, additional service
-          charges and provider-specific pricing conditions
-          are not included in this baseline preview.
+          Preview uses recorded base token rates from the backend catalog.
+          Long-context pricing, discounts and additional provider fees may
+          change the final estimate. The results report uses the backend engine.
         </p>
       </div>
     </motion.section>

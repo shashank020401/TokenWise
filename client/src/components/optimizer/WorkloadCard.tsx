@@ -36,6 +36,7 @@ import {
 
 import type {
   Workload,
+  ModelCatalogEntry,
   WorkloadField,
 } from "../../types/workload";
 
@@ -45,9 +46,7 @@ import {
   QUALITY_OPTIONS,
 } from "../../constants/workloadConstants";
 
-import {
-  getModelById,
-} from "../../data/modelCatalog";
+
 
 /* ====================================================== */
 /* TYPES                                                  */
@@ -55,6 +54,7 @@ import {
 
 interface WorkloadCardProps {
   workload: Workload;
+  models: ModelCatalogEntry[];
 
   onEdit: () => void;
   onDuplicate: () => void;
@@ -592,6 +592,7 @@ const InferenceReview = ({
 
 const WorkloadCard = ({
   workload,
+  models,
   onEdit,
   onDuplicate,
   onDelete,
@@ -646,9 +647,8 @@ const WorkloadCard = ({
     (item) => item.value === workload.qualityTier
   );
 
-  const model = getModelById(
-    workload.provider,
-    workload.modelId
+  const model = models.find(item =>
+    item.provider === workload.provider && item.id === workload.modelId
   );
 
   /* Deterministic usage calculations */
@@ -885,7 +885,7 @@ const WorkloadCard = ({
 
                 <p className="mt-2 text-[10px] leading-relaxed text-muted">
                   {model
-                    ? "Catalog-based standard token pricing"
+                    ? "Backend base-rate estimate; final pricing may vary"
                     : "Pricing unavailable for this model"}
                 </p>
               </div>

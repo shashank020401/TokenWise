@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import WorkloadCard from "./WorkloadCard";
+import type { ModelCatalogEntry } from "../../types/workload";
 
 import type { useWorkloads } from "../../hooks/useWorkloads";
 
@@ -24,6 +25,7 @@ type Workspace = ReturnType<typeof useWorkloads>;
 
 interface WorkloadCollectionProps {
   workspace: Workspace;
+  models: ModelCatalogEntry[];
 
   onAdd: () => void;
 
@@ -168,6 +170,7 @@ const EmptyWorkloads = ({
 
 const WorkloadCollection = ({
   workspace,
+  models,
   onAdd,
   onEdit,
   onDuplicate,
@@ -327,6 +330,7 @@ const WorkloadCollection = ({
                 <WorkloadCard
                   key={workload.id}
                   workload={workload}
+                  models={models}
                   canDuplicate={
                     workspace.canAddWorkload
                   }

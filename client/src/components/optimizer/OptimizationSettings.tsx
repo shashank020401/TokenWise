@@ -36,11 +36,10 @@ import { Link } from "react-router-dom";
 import type {
   OptimizationSettings as Settings,
   Workload,
+  ModelCatalogEntry,
 } from "../../types/workload";
 
-import {
-  getModelById,
-} from "../../data/modelCatalog";
+
 
 /* ====================================================== */
 /* TYPES                                                  */
@@ -51,6 +50,7 @@ type StrategyKey = keyof Settings;
 interface OptimizationSettingsProps {
   settings: Settings;
   workloads: Workload[];
+  models: ModelCatalogEntry[];
   onToggle: (strategy: StrategyKey) => void;
   onReset: () => void;
 }
@@ -151,7 +151,8 @@ const ease = [0.22, 1, 0.36, 1] as const;
 
 const getEligibility = (
   strategy: StrategyKey,
-  workloads: Workload[]
+  workloads: Workload[],
+  models: ModelCatalogEntry[]
 ): Eligibility => {
   const total = workloads.length;
 
@@ -161,6 +162,10 @@ const getEligibility = (
       total: 0,
       message: "Add workloads to evaluate eligibility",
     };
+  }
+
+  if (models.length === 0 && (strategy === "promptCaching" || strategy === "batchProcessing")) {
+    return { eligible: 0, total, message: "Catalog not ready; eligibility unknown" };
   }
 
   switch (strategy) {
@@ -174,9 +179,8 @@ const getEligibility = (
 
     case "promptCaching": {
       const eligible = workloads.filter((workload) => {
-        const model = getModelById(
-          workload.provider,
-          workload.modelId
+        const model = models.find(item =>
+          item.provider === workload.provider && item.id === workload.modelId
         );
 
         return (
@@ -195,9 +199,8 @@ const getEligibility = (
 
     case "batchProcessing": {
       const eligible = workloads.filter((workload) => {
-        const model = getModelById(
-          workload.provider,
-          workload.modelId
+        const model = models.find(item =>
+          item.provider === workload.provider && item.id === workload.modelId
         );
 
         return (
@@ -797,6 +800,7 @@ const StrategyActivity = ({
 const OptimizationSettings = ({
   settings,
   workloads,
+  models,
   onToggle,
   onReset,
 }: OptimizationSettingsProps) => {
@@ -890,7 +894,8 @@ const OptimizationSettings = ({
               active={settings[strategy.key]}
               eligibility={getEligibility(
                 strategy.key,
-                workloads
+                workloads,
+                models
               )}
               onToggle={() =>
                 onToggle(strategy.key)

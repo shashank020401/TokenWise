@@ -48,6 +48,7 @@ import WorkloadTemplates from "../components/optimizer/WorkloadTemplates";
 /* ====================================================== */
 
 import { useWorkloads } from "../hooks/useWorkloads";
+import { useModelCatalog } from "../hooks/useModelCatalog";
 
 /* ====================================================== */
 /* TYPES                                                  */
@@ -494,6 +495,8 @@ const Optimizer = () => {
   const reduceMotion = useReducedMotion();
 
   const workspace = useWorkloads();
+  const catalog = useModelCatalog();
+  const models = catalog.isReady ? catalog.models : [];
 
   /* ---------------------------------------------------- */
   /* REFERENCES                                           */
@@ -775,6 +778,13 @@ const Optimizer = () => {
   /* ANALYZE COSTS                                        */
   /* ---------------------------------------------------- */
 
+  const handleCancelAnalysis = () => {
+    pending.current?.abort();
+    pending.current = null;
+    setIsAnalyzing(false);
+    setAnalysisError("Stopped waiting for the report. The server may still finish saving it.");
+  };
+
   const handleAnalyze = async () => {
     if (!ANALYSIS_AVAILABLE || pending.current) return;
     setAnalysisError(null);
@@ -788,6 +798,11 @@ const Optimizer = () => {
       return;
     }
 
+    if (!catalog.isReady || result.data.workloads.some(w => !catalog.getModel(w.provider, w.modelId))) {
+      setAnalysisError("Load the current backend catalog and select a supported model for every workload.");
+      return;
+    }
+
     const controller = new AbortController();
     pending.current = controller;
     setIsAnalyzing(true);
@@ -795,10 +810,16 @@ const Optimizer = () => {
       const { reportId } = await analyzeWorkloads(result.data, controller.signal);
       if (!controller.signal.aborted) navigate("/results/" + encodeURIComponent(reportId));
     } catch (error) {
-      if (!controller.signal.aborted) setAnalysisError(normalizeOptimizerError(error).message);
+      if (!controller.signal.aborted && pending.current === controller) {
+        const normalized = normalizeOptimizerError(error);
+        const firstDetail = Object.values(normalized.details ?? {})[0]?.[0];
+        setAnalysisError(firstDetail ? `${normalized.message} ${firstDetail}` : normalized.message);
+      }
     } finally {
-      pending.current = null;
-      if (!controller.signal.aborted) setIsAnalyzing(false);
+      if (pending.current === controller) {
+        pending.current = null;
+        if (!controller.signal.aborted) setIsAnalyzing(false);
+      }
     }
   };
 
@@ -895,6 +916,7 @@ const Optimizer = () => {
 
             <WorkloadCollection
               workspace={workspace}
+              models={models}
               onAdd={handleAdd}
               onEdit={handleEdit}
               onDuplicate={handleDuplicate}
@@ -935,6 +957,8 @@ const Optimizer = () => {
             {/* Workload summary */}
 
             <WorkloadSummary
+              catalog={catalog}
+              onCancelAnalysis={handleCancelAnalysis}
               workloads={
                 workspace.workloads
               }
@@ -971,6 +995,7 @@ const Optimizer = () => {
             {/* Optimization settings */}
 
             <OptimizationSettings
+              models={models}
               settings={
                 workspace.settings
               }

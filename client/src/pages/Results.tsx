@@ -27,6 +27,7 @@ import { demoReport } from "../data/demoReport";
 
 const ANALYSIS_AVAILABLE = import.meta.env.VITE_ANALYSIS_ENABLED === "true";
 const DEMO_AVAILABLE = import.meta.env.DEV;
+const isReportId = (id: string | undefined): boolean => Boolean(id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
 
 const panel = "rounded-3xl border border-white/10 bg-[#10120e]/90 p-6 sm:p-8";
 const primaryButton =
@@ -145,7 +146,7 @@ export default function Results() {
     retry,
     showLeadCapture,
   } = useOptimizationResults(id, {
-    enabled: ANALYSIS_AVAILABLE && Boolean(id) && !isDemo && id !== "demo",
+    enabled: ANALYSIS_AVAILABLE && isReportId(id) && !isDemo,
   });
 
   useEffect(() => {
@@ -164,7 +165,7 @@ export default function Results() {
   let content;
   if (id === "demo" && !DEMO_AVAILABLE) {
     content = <StatusPanel title="Demo is available locally" description="Sample reports are enabled only in the development environment." />;
-  } else if (!id) {
+  } else if (!isDemo && !isReportId(id)) {
     content = <StatusPanel error title="Report not found" description="Return to the optimizer to create a report." />;
   } else if (!isDemo && !ANALYSIS_AVAILABLE) {
     content = <StatusPanel title="Analysis engine is offline" description={DEMO_AVAILABLE ? "You can preview the dashboard with sample data." : "Analysis is currently unavailable. Please try again later."} />;
@@ -172,8 +173,10 @@ export default function Results() {
     content = (
       <StatusPanel
         error
-        title="Unable to load report"
-        description={state.error.message}
+        title={["UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "ACCESS_DENIED", "REPORT_NOT_FOUND"].includes(state.error.code) ? "Private report unavailable" : "Unable to load report"}
+        description={["UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "ACCESS_DENIED", "REPORT_NOT_FOUND"].includes(state.error.code)
+          ? "This report may be expired, missing or associated with another browser session. Return to the optimizer to create a new report."
+          : state.error.message}
         onRetry={canRetry ? () => { void retry(); } : undefined}
       />
     );
@@ -198,7 +201,18 @@ export default function Results() {
           </div>
         )}
 
-        <ResultsHero report={report} onShare={scrollToShare} isSharing={!isDemo && isSharing} />
+        {!isDemo && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-xs">
+            <div className="flex items-center gap-2 text-primary">
+              <ShieldCheck size={17} />
+              <span className="font-medium">Private backend-generated report</span>
+            </div>
+            <span className="text-muted">
+              Generated {new Date(report.createdAt).toLocaleString()} · Pricing snapshot {report.assumptions.pricingVerifiedAt.slice(0, 10)} · Catalog {report.assumptions.pricingCatalogVersion}
+            </span>
+          </div>
+        )}
+        <ResultsHero report={report} onShare={isDemo ? undefined : scrollToShare} isSharing={!isDemo && isSharing} />
         <SavingsOverview summary={report.summary} />
         <CostComparisonChart report={report} />
         <WorkloadBreakdown report={report} />

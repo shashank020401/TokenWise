@@ -2212,6 +2212,8 @@ export const annualProjectionChartDataSchema = z
 
 export const optimizationApiErrorSchema = z
   .object({
+    // The Express error handler includes this envelope marker.
+    success: z.literal(false).optional(),
     code: identifierSchema,
 
     message: descriptionSchema,
