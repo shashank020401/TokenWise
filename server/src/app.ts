@@ -7,6 +7,13 @@ import cookieParser from "cookie-parser";
 import { pinoHttp } from "pino-http";
 
 import { randomUUID } from "node:crypto";
+import globalRateLimit from "./middlewares/globalRateLimit.js";
+
+import securityHeaders from "./middlewares/securityHeaders.js";
+
+import {
+  validateProductionSecurity,
+} from "./config/productionSecurity.js";
 
 /* ====================================================== */
 /* CONFIGURATION                                          */
@@ -31,10 +38,11 @@ import errorHandler from "./middlewares/errorHandler.js";
 
 import { AppError } from "./utils/AppError.js";
 
+
 /* ====================================================== */
 /* CREATE EXPRESS APPLICATION                             */
 /* ====================================================== */
-
+validateProductionSecurity();
 const app = express();
 
 /* ====================================================== */
@@ -128,7 +136,14 @@ app.use(
 /* ====================================================== */
 /* RESPONSE COMPRESSION                                   */
 /* ====================================================== */
+/* ====================================================== */
+/* GLOBAL API SECURITY                                    */
+/* ====================================================== */
 
+
+app.use("/api", securityHeaders);
+
+app.use("/api", globalRateLimit);
 app.use(compression());
 
 /* ====================================================== */
