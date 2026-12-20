@@ -65,3 +65,10 @@ export async function revokeOwnedPublicReport(sessionId:string,reportId:string){
   await getOwnedReport(sessionId,reportId);
   await prisma.publicReport.updateMany({where:{reportId,isActive:true},data:{isActive:false,revokedAt:new Date()}});
 }
+
+// Owner/session authorization precedes reading the public-link metadata.
+export async function getOwnedPublicLink(sessionId:string,reportId:string){
+  await getOwnedReport(sessionId,reportId);
+  return prisma.publicReport.findUnique({where:{reportId},select:{publicId:true,createdAt:true,isActive:true}});
+}
+

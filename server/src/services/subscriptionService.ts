@@ -7,7 +7,7 @@ import { createConfirmationToken, hashToken, deriveUnsubscribeToken } from "../u
 import { pricingConfirmationEmail } from "../templates/pricingConfirmationEmail.js";
 import { AppError } from "../utils/AppError.js";
 import type { EmailDeliveryResult } from "./emailService.js";
-import type { PricingSubscriptionResponse } from "../types/lead.js";
+import type { PricingSubscriptionResponse, PricingConfirmationResponse } from "../types/lead.js";
 
 const accepted = (): PricingSubscriptionResponse => ({
   success: true,
@@ -67,12 +67,13 @@ export async function requestPricingSubscription(email: string): Promise<Pricing
   return accepted();
 }
 
-export async function activatePricingSubscription(token: string): Promise<PricingSubscriptionResponse> {
-  await confirmSubscription(token, secret());
-  return { success: true, message: "Your TokenWise pricing subscription is active." };
+export async function activatePricingSubscription(token: string): Promise<PricingConfirmationResponse> {
+  const unsubscribeToken = await confirmSubscription(token, secret());
+  return { success: true, message: "Your TokenWise pricing subscription is active.", unsubscribeToken };
 }
 
 export async function cancelPricingSubscription(token: string): Promise<PricingSubscriptionResponse> {
   await unsubscribeByToken(token);
   return { success: true, message: "You have unsubscribed from TokenWise pricing updates." };
 }
+

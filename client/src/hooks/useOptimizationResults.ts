@@ -293,12 +293,7 @@ export const useOptimizationResults = (
         );
       }
 
-      // Reuse the generated public link during this session.
-
-      if (shareState.data) {
-        return shareState.data;
-      }
-
+      // Always consult the backend; a link may have been revoked in another tab.
       if (shareController.current) {
         throw createServiceError(
           "SHARE_IN_PROGRESS",
@@ -372,7 +367,7 @@ export const useOptimizationResults = (
         }
       }
     },
-    [enabled, report, reportId, shareState.data]
+    [enabled, report, reportId]
   );
 
   /* ==================================================== */
@@ -493,6 +488,10 @@ export const useOptimizationResults = (
   /* CLEAR ACTION ERRORS                                  */
   /* ==================================================== */
 
+  const clearSharedReport = useCallback(() => {
+    setShareAction({reportId, state: createActionState()});
+  }, [reportId]);
+
   const clearShareError = useCallback(() => {
     setShareAction((previous) => {
       if (
@@ -596,6 +595,7 @@ export const useOptimizationResults = (
     isSharing,
     canShare,
     clearShareError,
+    clearSharedReport,
 
     // Lead capture
 

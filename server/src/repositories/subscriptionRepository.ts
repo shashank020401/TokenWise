@@ -45,7 +45,7 @@ export async function beginSubscription(email: string, tokenHash: string) {
   });
 }
 
-export async function confirmSubscription(token: string, secret: string): Promise<void> {
+export async function confirmSubscription(token: string, secret: string): Promise<string> {
   const tokenHash = hashToken(token);
   const now = new Date();
   const record = await prisma.pricingSubscription.findFirst({
@@ -71,6 +71,7 @@ export async function confirmSubscription(token: string, secret: string): Promis
     },
   });
   if (!result.count) throw AppError.badRequest("Invalid or expired confirmation link.");
+  return unsubscribeToken;
 }
 
 export async function unsubscribeByToken(token: string): Promise<void> {
@@ -87,3 +88,4 @@ export async function unsubscribeByToken(token: string): Promise<void> {
     if (!previous) throw AppError.badRequest("Invalid unsubscribe link.");
   }
 }
+

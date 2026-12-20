@@ -47,3 +47,7 @@ export interface PricingSubscriptionResponse {
 export interface UnsubscribeRequest {
   token: string;
 }
+export interface PricingConfirmationResponse extends PricingSubscriptionResponse {
+  unsubscribeToken: string;
+}
+

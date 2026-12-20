@@ -141,6 +141,7 @@ export default function Results() {
     state,
     isSharing,
     shareReport,
+    clearSharedReport,
     submitLead,
     canRetry,
     retry,
@@ -225,7 +226,7 @@ export default function Results() {
         )}
 
         <div id="share-report" className="scroll-mt-28">
-          <ShareReport report={report} disabled={isDemo} onShare={isDemo ? undefined : shareReport} />
+          <ShareReport key={report.id} report={report} disabled={isDemo} onShare={isDemo ? undefined : shareReport} onRevoked={clearSharedReport} />
         </div>
 
         <div className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-white/10 bg-[#C2F527]/5 p-6 sm:flex-row sm:items-center sm:p-8">
@@ -252,3 +253,4 @@ export default function Results() {
     </div>
   );
 }
+

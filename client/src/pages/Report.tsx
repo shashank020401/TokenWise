@@ -331,6 +331,15 @@ export default function Report() {
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [id]);
 
+  // Public means link-accessible, not intended for search indexing.
+  useEffect(() => {
+    const meta = document.createElement("meta");
+    meta.name = "robots";
+    meta.content = "noindex, nofollow";
+    document.head.appendChild(meta);
+    return () => meta.remove();
+  }, []);
+
   const current = state?.requestId === requestId ? state : null;
   const report = isDemo ? demoPublicReport : current?.status === "success" ? current.report : null;
 

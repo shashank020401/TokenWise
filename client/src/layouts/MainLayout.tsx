@@ -1,6 +1,12 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+} from "motion/react";
+import type { PointerEvent } from "react";
 
 /* ====================================================== */
 /* COMMON COMPONENTS                                      */
@@ -23,6 +29,17 @@ const MainLayout = () => {
   const { pathname, hash, key } = useLocation();
 
   const reduceMotion = useReducedMotion();
+  const pointerX = useMotionValue(-600);
+  const pointerY = useMotionValue(-600);
+  const pointerGlow = useMotionTemplate`
+    radial-gradient(420px circle at ${pointerX}px ${pointerY}px, #C2F5270A, transparent 75%)
+  `;
+
+  const trackPointer = (event: PointerEvent<HTMLDivElement>) => {
+    if (reduceMotion || event.pointerType !== "mouse") return;
+    pointerX.set(event.clientX);
+    pointerY.set(event.clientY);
+  };
 
   /* ==================================================== */
   /* SCROLL MANAGEMENT                                    */
@@ -52,7 +69,10 @@ const MainLayout = () => {
   /* ==================================================== */
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col overflow-x-clip bg-background font-sans text-foreground">
+    <div
+      onPointerMove={trackPointer}
+      className="relative isolate flex min-h-dvh flex-col overflow-x-clip bg-background font-sans text-foreground"
+    >
 
       {/* ============================================== */}
       {/* ACCESSIBILITY                                  */}
@@ -76,6 +96,14 @@ const MainLayout = () => {
         {/* Base Background */}
 
         <div className="absolute inset-0 bg-background" />
+
+        {/* Cursor-responsive ambient glow */}
+
+        <motion.div
+          aria-hidden="true"
+          style={{ background: pointerGlow }}
+          className="absolute inset-0"
+        />
 
         {/* Grid Pattern */}
 

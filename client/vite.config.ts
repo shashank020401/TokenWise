@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => ({
     strictPort: true,
     proxy: {
       "/api": {
-        target: "http://localhost:5000",
+        target: mode === "e2e" ? "http://127.0.0.1:5185" : "http://localhost:5000",
         changeOrigin: false,
       },
     },
@@ -22,3 +22,4 @@ export default defineConfig(({ mode }) => ({
     include: ["react-is", "recharts"],
   },
 }));
+

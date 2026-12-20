@@ -2,7 +2,7 @@ import type { RequestHandler } from "express";
 import sharp from "sharp";
 import { AppError } from "../utils/AppError.js";
 import { parseOptimizationRequest } from "../schemas/optimizerSchema.js";
-import { analyzeAndSave, getOwnedReport, getPublicReport, shareOwnedReport, revokeOwnedPublicReport } from "../services/reportService.js";
+import { analyzeAndSave, getOwnedReport, getPublicReport, shareOwnedReport, revokeOwnedPublicReport, getOwnedShareStatus } from "../services/reportService.js";
 
 function id(value:unknown):string {
   if(typeof value!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i).test(value)) throw AppError.badRequest("Invalid report identifier.");
@@ -33,6 +33,7 @@ export const sharePrivateReport:RequestHandler=async(req,res,next)=>{
 };
 export const readPublicReport:RequestHandler=async(req,res,next)=>{
   res.setHeader("Cache-Control","no-store");
+  res.setHeader("X-Robots-Tag","noindex, nofollow");
   try{res.json(await getPublicReport(id(req.params.id)));}catch(error){next(error);}
 };
 export const renderPublicImage:RequestHandler=async(req,res,next)=>{
@@ -51,3 +52,9 @@ export const revokePublicReport:RequestHandler=async(req,res,next)=>{
   res.setHeader("Cache-Control","no-store");
   try{await revokeOwnedPublicReport(owner(req.sessionId),id(req.params.id));res.status(204).end();}catch(error){next(error);}
 };
+
+export const readShareStatus:RequestHandler=async(req,res,next)=>{
+  res.setHeader("Cache-Control","no-store");
+  try{res.json(await getOwnedShareStatus(owner(req.sessionId),id(req.params.id)));}catch(error){next(error);}
+};
+

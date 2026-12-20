@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 
 import {
   motion,
@@ -32,6 +32,7 @@ import { Link } from "react-router-dom";
 import { FaLinkedinIn } from "react-icons/fa";
 
 import { shareReportResponseSchema } from "../../schemas/resultsSchema";
+import { getShareStatus, revokeReportLink } from "../../services/reportSharingService";
 
 import type {
   OptimizationReport,
@@ -49,6 +50,7 @@ interface ShareReportProps {
   onShare?: (payload: ShareReportRequest) => Promise<ShareReportResponse>;
 
   disabled?: boolean;
+  onRevoked?: () => void;
 }
 
 type ShareStatus = "idle" | "generating" | "success" | "error";
@@ -83,7 +85,9 @@ const isSafePublicUrl = (value: string) => {
   try {
     const url = new URL(value);
 
-    return url.protocol === "https:" && !url.username && !url.password;
+    return !url.username && !url.password && !url.search && !url.hash &&
+      (url.protocol === "https:" || (import.meta.env.DEV && url.protocol === "http:" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)));
   } catch {
     return false;
   }
@@ -556,6 +560,7 @@ const PrivacyInformation = () => (
 const ShareReport = ({
   report,
   onShare,
+  onRevoked,
   disabled = false,
 }: ShareReportProps) => {
   const reduceMotion = useReducedMotion();
@@ -563,6 +568,7 @@ const ShareReport = ({
   const sectionId = useId();
 
   const generationLock = useRef(false);
+  const revokeController = useRef<AbortController | null>(null);
 
   const linkInputRef = useRef<HTMLInputElement>(null);
 
@@ -582,7 +588,74 @@ const ShareReport = ({
 
   const isGenerating = status === "generating";
 
-  const unavailable = disabled || !onShare;
+  const [availability, setAvailability] = useState<"checking" | "ready" | "revoked" | "error">("checking");
+  const [attempt, setAttempt] = useState(0);
+  const hasShare = Boolean(onShare);
+  const unavailable = disabled || !hasShare || availability !== "ready";
+
+  // Restore existing links only for the private report owner.
+  useEffect(() => {
+    if (disabled || !hasShare) return;
+    const controller = new AbortController();
+    void getShareStatus(report.id, controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      if (result.status === "active") {
+        if (!isSafePublicUrl(result.report.publicUrl) || !isSafePublicUrl(result.report.ogImageUrl)) {
+          throw new Error("The generated report URL is invalid.");
+        }
+        setSharedReport(result.report);
+        setStatus("success");
+        setAvailability("ready");
+      } else {
+        setSharedReport(null);
+        onRevoked?.();
+        setStatus("idle");
+        setAvailability(result.status === "revoked" ? "revoked" : "ready");
+      }
+    }).catch((err: unknown) => {
+      if (controller.signal.aborted) return;
+      setSharedReport(null);
+      setAvailability("error");
+      setError(err instanceof Error ? err.message : "Unable to check sharing status.");
+    });
+    return () => controller.abort();
+  }, [report.id, disabled, hasShare, attempt, onRevoked]);
+
+  useEffect(() => () => revokeController.current?.abort(), []);
+
+  const refreshSharing = () => {
+    setSharedReport(null);
+    setCopied(false);
+    setAvailability("checking");
+    setAttempt((value) => value + 1);
+  };
+
+  const handleRevoke = async () => {
+    if (disabled || !sharedReport || generationLock.current || revokeController.current) return;
+    if (!window.confirm("Permanently revoke this link? Anyone using it will lose access. The private report will remain available.")) return;
+    const controller = new AbortController();
+    revokeController.current = controller;
+    setSharedReport(null);
+    setAvailability("checking");
+    setCopied(false);
+    setConsent(false);
+    setError("");
+    setFeedback("");
+    try {
+      await revokeReportLink(report.id, controller.signal);
+      if (controller.signal.aborted) return;
+      onRevoked?.();
+      setStatus("idle");
+      setAvailability("revoked");
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setError(err instanceof Error ? err.message : "Revocation could not be confirmed.");
+      // A lost response may still mean the server revoked the link.
+      refreshSharing();
+    } finally {
+      if (revokeController.current === controller) revokeController.current = null;
+    }
+  };
 
   const nativeSharingAvailable =
     typeof navigator !== "undefined" && typeof navigator.share === "function";
@@ -638,6 +711,7 @@ const ShareReport = ({
           ? err.message
           : "Unable to generate a public report. Please try again.",
       );
+      refreshSharing();
     } finally {
       generationLock.current = false;
     }
@@ -723,7 +797,6 @@ const ShareReport = ({
 
   return (
     <section
-      id="share-report"
       aria-labelledby={`${sectionId}-heading`}
       className="relative isolate min-w-0 overflow-hidden rounded-[30px] border border-primary/15 bg-linear-to-br from-surface via-background to-background"
     >
@@ -859,10 +932,19 @@ const ShareReport = ({
                     />
 
                     <p className="text-xs leading-relaxed text-muted">
-                      Public report generation will become available when the
-                      sharing service is connected.
+                      {disabled || !hasShare
+                        ? "Sharing is unavailable in this preview."
+                        : availability === "checking"
+                          ? "Checking your private report's sharing status…"
+                          : availability === "revoked"
+                            ? "This link was permanently revoked. Create a new optimization report if you want to publish again."
+                            : "Sharing status could not be verified."}
                     </p>
                   </div>
+                )}
+
+                {availability === "error" && !disabled && hasShare && (
+                  <button type="button" onClick={refreshSharing} className="w-full rounded-xl border border-border p-3 text-xs text-primary">Retry sharing status</button>
                 )}
 
                 {/* Explicit publishing consent */}
@@ -1059,6 +1141,22 @@ const ShareReport = ({
                   </div>
                 </div>
 
+                <div className="space-y-3 border-t border-border pt-5">
+                  <p className="text-xs leading-relaxed text-muted">
+                    Revoking disables future access to the link and its preview image.
+                    It cannot remove copies already saved by others.
+                  </p>
+                  <button type="button" onClick={handleRevoke} disabled={disabled}
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-400/30 text-xs font-semibold text-red-300 transition hover:bg-red-400/10 disabled:opacity-40">
+                    <LockKeyhole size={16} /> Permanently revoke public link
+                  </button>
+                  <button type="button" onClick={refreshSharing} disabled={disabled}
+                    className="w-full text-xs text-muted hover:text-primary disabled:opacity-40">
+                    Refresh sharing status
+                  </button>
+                  {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
+                </div>
+
                 {/* Accessible feedback */}
 
                 <p
@@ -1109,3 +1207,4 @@ const ShareReport = ({
 };
 
 export default ShareReport;
+

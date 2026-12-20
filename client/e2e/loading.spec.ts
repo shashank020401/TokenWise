@@ -3,7 +3,7 @@ import {test,expect} from "@playwright/test";
 test("loading screen before startup", async ({page}, info) => {
   let resume!: () => void;
   const hold = new Promise<void>(resolve => { resume = resolve; });
-  await page.route("**/src/main.tsx*", async route => {
+  await page.route("**/assets/index-*.js", async route => {
     await hold;
     await route.continue();
   });

@@ -22,12 +22,14 @@ test("configure, persist, duplicate, delete and reset", async ({page}) => {
   await page.goto("/optimizer");
   const button = (name: string) => page.getByRole("button", {name, exact:true});
   await page.getByRole("button",{name:/Manual Configuration/}).click();
-  await page.getByRole("region",{name:"Workload configuration"}).getByRole("button",{name:"Add Workload"}).click();
+  const addWorkload = page.getByRole("region",{name:"Workload configuration"}).getByRole("button",{name:"Add Workload"});
+  await expect(addWorkload).toBeEnabled({ timeout: 30000 });
+  await addWorkload.click();
   await expect(page.locator("#workload-name")).toHaveAttribute("aria-invalid","true");
   await page.locator("#workload-name").fill("Frontend QA");
   for (const id of ["workload-task","workload-quality"]) await page.locator("#"+id).selectOption({index:1});
   await page.getByRole("button",{name:/OpenAI/i}).first().click();
-  await page.locator("#workload-model").fill("gpt-4o-mini");
+  await button("Select GPT-6.2 Sol").click();
   for (const id of ["monthly-requests","input-tokens","output-tokens"]) await page.locator("#"+id).fill("1000");
   for (const field of await page.locator('input[placeholder="%"]').all()) await field.fill("25");
   await page.getByRole("region",{name:"Workload configuration"}).getByRole("button",{name:"Add Workload"}).click();
@@ -61,9 +63,9 @@ test("FAQ, footer navigation and strategies", async ({page}) => {
 
 test("demo chart and report details", async ({page}) => {
   await page.goto("/results/demo");
-  const annual = page.getByRole("button",{name:/^annual$/i});
+  const annual = page.getByRole("group", { name: "Cost comparison period" }).getByRole("button", { name: "annual" });
   await annual.click();
-  await expect(annual).toHaveAttribute("aria-pressed","true");
+  await expect(annual).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("link",{name:/Preview public report/}).click();
   const details = page.locator("details").first();
   await details.locator("summary").click();
@@ -81,5 +83,6 @@ test("privacy exposure toggle and navigation", async ({page,isMobile}) => {
   await page.getByRole("navigation",{name:isMobile?"Mobile navigation":"Main navigation"}).getByRole("link",{name:/Optimizer/i}).click();
   await expect(page.getByRole("button",{name:/Manual Configuration/})).toBeVisible();
 });
+
 
 
