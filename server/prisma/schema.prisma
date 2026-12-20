@@ -363,3 +363,42 @@ model EmailDelivery {
   @@index([subscriptionId])
   @@map("email_deliveries")
 }
+// ======================================================
+// AI INTAKE DAILY BUDGET
+// ======================================================
+
+model AiIntakeDailyBudget {
+  day DateTime @id @db.Date
+
+  usedMicros Int @default(0) @map("used_micros")
+
+  reservations AiIntakeReservation[]
+
+  @@map("ai_intake_daily_budget")
+}
+
+// ======================================================
+// AI INTAKE COST RESERVATION
+// ======================================================
+
+model AiIntakeReservation {
+  id String @id @default(uuid()) @db.Uuid
+
+  day DateTime @db.Date
+
+  reservedMicros Int @map("reserved_micros")
+
+  settledMicros Int? @map("settled_micros")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  budget AiIntakeDailyBudget @relation(
+    fields: [day],
+    references: [day],
+    onDelete: Restrict
+  )
+
+  @@index([day])
+
+  @@map("ai_intake_reservation")
+}
