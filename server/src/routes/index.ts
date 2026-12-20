@@ -4,6 +4,8 @@ import modelRoutes from "./modelRoutes.js";
 import optimizerRoutes from "./optimizerRoutes.js";
 import { getApiInfo } from "../controllers/healthController.js";
 
+import reportRoutes from "./reportRoutes.js";
+
 const router = Router();
 
 router.get("/", getApiInfo);
@@ -11,5 +13,7 @@ router.use("/health", healthRoutes);
 router.use("/models", modelRoutes);
 router.use("/optimizer", optimizerRoutes);
 
-// B11+ will add private reports, public sharing, leads and pricing subscriptions.
+router.use("/reports", reportRoutes);
+
+// B12+ will add lead capture and subscriptions.
 export default router;

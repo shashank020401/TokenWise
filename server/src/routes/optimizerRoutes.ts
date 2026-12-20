@@ -8,6 +8,9 @@ import { createWorkloadIntakeService } from "../services/ai/workloadIntakeServic
 import { createOptimizerControllers } from "../controllers/optimizerController.js";
 import { rateLimit, requireJson } from "../middlewares/optimizerRateLimit.js";
 
+import { createAnalyzeController } from "../controllers/reportController.js";
+import { ensureSession, requireSameOrigin } from "../middlewares/anonymousSession.js";
+
 const router = Router();
 const extract = createWorkloadIntakeService({ config: readIntakeConfig(), budget: createPostgresBudgetStore(prisma) });
 const controllers = createOptimizerControllers(extract, env.MAX_WORKLOADS);
@@ -19,5 +22,7 @@ router.post("/preview", requireJson,
   rateLimit(requestLimiter, "optimization-preview", Math.min(env.RATE_LIMIT_MAX_REQUESTS, 30), Math.max(env.RATE_LIMIT_WINDOW_SECONDS, 60)),
   controllers.preview);
 
-// /analyze is reserved for durable, session-owned reports in B11.
+router.post("/analyze", requireJson, requireSameOrigin,
+  rateLimit(requestLimiter, "optimization-analyze", Math.min(env.RATE_LIMIT_MAX_REQUESTS, 15), Math.max(env.RATE_LIMIT_WINDOW_SECONDS, 60)),
+  ensureSession, createAnalyzeController(env.MAX_WORKLOADS));
 export default router;

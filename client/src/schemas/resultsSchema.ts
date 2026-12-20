@@ -1847,7 +1847,7 @@ export const optimizationReportSchema = z
     /* Conditional Meterline promotion */
 
     const shouldPromoteMeterline =
-      data.summary.currentMonthlyCost > 1000;
+      data.summary.monthlySavings > 1000;
 
     if (
       data.messaging.showMeterlinePromotion !==
@@ -1860,7 +1860,7 @@ export const optimizationReportSchema = z
           "showMeterlinePromotion",
         ],
         message:
-          "Meterline promotion does not match the spending threshold.",
+          "Meterline promotion does not match the monthly savings threshold.",
       });
     }
 
@@ -2050,13 +2050,21 @@ export const shareReportRequestSchema = z
   })
   .strict();
 
+const shareUrlSchema = z.string().url().refine((value) => {
+  const url = new URL(value);
+  return url.protocol === "https:" || (
+    url.protocol === "http:" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+  );
+}, "Sharing requires HTTPS except for local development.");
+
 export const shareReportResponseSchema = z
   .object({
     publicId: identifierSchema,
 
-    publicUrl: secureUrlSchema,
+    publicUrl: shareUrlSchema,
 
-    ogImageUrl: secureUrlSchema,
+    ogImageUrl: shareUrlSchema,
 
     createdAt: timestampSchema,
   })
