@@ -1,9 +1,6 @@
 import { env } from "../config/env.js";
 
-import {
-  getResendClient,
-  isEmailConfigured,
-} from "../config/resend.js";
+import { getResendClient, isEmailConfigured } from "../config/resend.js";
 
 import {
   optimizationReportEmail,
@@ -11,6 +8,8 @@ import {
 } from "../templates/optimizationReportEmail.js";
 
 import { AppError } from "../utils/AppError.js";
+
+import { assertTestRecipient, normalizeRecipient } from "./emailProtection.js";
 
 export interface SendReportEmailInput {
   email: string;
@@ -25,14 +24,16 @@ export interface EmailDeliveryResult {
 }
 
 export async function sendOptimizationReportEmail(
-  input: SendReportEmailInput
+  input: SendReportEmailInput,
 ): Promise<EmailDeliveryResult> {
   if (!isEmailConfigured() || !env.EMAIL_FROM) {
     throw AppError.serviceUnavailable(
-      "Email delivery is currently unavailable."
+      "Email delivery is currently unavailable.",
     );
   }
+  const recipient = normalizeRecipient(input.email);
 
+  assertTestRecipient(recipient);
   const resend = getResendClient();
 
   const html = optimizationReportEmail({
@@ -61,18 +62,16 @@ export async function sendOptimizationReportEmail(
     const { data, error } = await resend.emails.send(
       {
         from: env.EMAIL_FROM,
-        to: [input.email],
+        to: [recipient],
         subject: "Your TokenWise Optimization Report",
         html,
         text,
 
-        ...(env.EMAIL_REPLY_TO
-          ? { replyTo: env.EMAIL_REPLY_TO }
-          : {}),
+        ...(env.EMAIL_REPLY_TO ? { replyTo: env.EMAIL_REPLY_TO } : {}),
       },
       {
         idempotencyKey: input.idempotencyKey,
-      }
+      },
     );
 
     if (error || !data?.id) {
