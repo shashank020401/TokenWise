@@ -1,4 +1,4 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { optimizationReportSchema, publicOptimizationReportSchema, analyzeResponseSchema } from "../contracts/schemas/resultsSchema.js";
 import { mapReport } from "../services/reportMapper.js";

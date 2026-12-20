@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { optimizeWorkloads } from "../engine/optimizationEngine.js";
 import { mapReport } from "../services/reportMapper.js";
 import { sanitizeReport } from "../utils/sanitizeReport.js";

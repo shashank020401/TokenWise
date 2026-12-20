@@ -18,6 +18,10 @@ const controllers = createOptimizerControllers(extract, env.MAX_WORKLOADS);
 router.post("/intake", requireJson,
   rateLimit(requestLimiter, "ai-intake", Math.min(env.AI_RATE_LIMIT_MAX_REQUESTS, 5), Math.max(env.AI_RATE_LIMIT_WINDOW_SECONDS, 60)),
   controllers.intake);
+// Both intake endpoints share the same rate-limit bucket.
+router.post("/intake/batch", requireJson,
+  rateLimit(requestLimiter, "ai-intake", Math.min(env.AI_RATE_LIMIT_MAX_REQUESTS, 5), Math.max(env.AI_RATE_LIMIT_WINDOW_SECONDS, 60)),
+  controllers.intakeBatch);
 router.post("/preview", requireJson,
   rateLimit(requestLimiter, "optimization-preview", Math.min(env.RATE_LIMIT_MAX_REQUESTS, 30), Math.max(env.RATE_LIMIT_WINDOW_SECONDS, 60)),
   controllers.preview);

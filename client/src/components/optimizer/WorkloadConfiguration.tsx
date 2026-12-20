@@ -25,8 +25,8 @@ import type {
   WorkloadInput,
   InputMode,
   AIInference,
-  AIIntakeResult,
 } from "../../types/workload";
+import type { AIReviewBatch } from "../../schemas/aiIntakeBatchSchema";
 
 import {
   DEFAULT_WORKLOAD,
@@ -273,8 +273,16 @@ const WorkloadConfiguration = ({
     selectedTemplate ? "manual" : "ai"
   );
 
-  const [aiResult, setAIResult] =
-    useState<AIIntakeResult | null>(null);
+  const [batch, setBatch] = useState<AIReviewBatch | null>(null);
+  const [draftIndex, setDraftIndex] = useState(0);
+  const [savedCount, setSavedCount] = useState(0);
+  const aiResult = batch?.workloads[draftIndex] ?? null;
+
+  const clearBatch = () => {
+    setBatch(null);
+    setDraftIndex(0);
+    setSavedCount(0);
+  };
 
   const [formVersion, setFormVersion] =
     useState(0);
@@ -291,11 +299,13 @@ const WorkloadConfiguration = ({
   /* ---------------------------------------------------- */
 
   const handleAIExtraction = (
-    result: AIIntakeResult
+    result: AIReviewBatch
   ) => {
     onTemplateClear();
 
-    setAIResult(result);
+    setBatch(result);
+    setDraftIndex(0);
+    setSavedCount(0);
 
     setMode("manual");
 
@@ -304,7 +314,7 @@ const WorkloadConfiguration = ({
     );
 
     onMessage(
-      "Workload extracted. Review the values before saving."
+      `${result.workloads.length} workload(s) extracted. Review each draft before saving.`
     );
   };
 
@@ -325,7 +335,7 @@ const WorkloadConfiguration = ({
 
     onTemplateClear();
 
-    setAIResult(null);
+    clearBatch();
 
     setMode(nextMode);
 
@@ -341,7 +351,7 @@ const WorkloadConfiguration = ({
   const handleClearTemplate = () => {
     onTemplateClear();
 
-    setAIResult(null);
+    clearBatch();
 
     setMode("manual");
 
@@ -360,9 +370,11 @@ const WorkloadConfiguration = ({
       return;
     }
 
+    if (batch && !window.confirm("Discard the remaining unsaved AI drafts? Saved workloads will be kept.")) return;
+
     onTemplateClear();
 
-    setAIResult(null);
+    clearBatch();
 
     setMode("ai");
 
@@ -461,18 +473,22 @@ const WorkloadConfiguration = ({
 
     onTemplateClear();
 
-    setAIResult(null);
-
     setMode("manual");
 
-    setFormVersion(
-      (previous) => previous + 1
-    );
+    if (batch && aiResult) {
+      if (draftIndex + 1 < batch.workloads.length) {
+        setSavedCount(count => count + 1);
+        setDraftIndex(index => index + 1);
+        onMessage("Workload saved. Review the next AI draft.");
+      } else {
+        onMessage(`AI review complete. ${savedCount + 1} workload(s) saved.`);
+        clearBatch();
+      }
+    } else {
+      onMessage("Workload added successfully.");
+    }
 
-    onMessage(
-      "Workload added successfully."
-    );
-
+    setFormVersion(previous => previous + 1);
     return true;
   };
 
@@ -484,7 +500,7 @@ const WorkloadConfiguration = ({
     editingWorkload
       ? getWorkloadInput(editingWorkload)
       : aiResult
-        ? aiResult.workload
+        ? aiResult.values
         : selectedTemplate
           ? {
               ...selectedTemplate,
@@ -608,6 +624,45 @@ const WorkloadConfiguration = ({
               onChange={handleModeChange}
             />
           )}
+
+        {batch && aiResult && !editingWorkload && (
+          <div className="mb-6 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-mono text-[10px] text-primary">AI DRAFT {draftIndex + 1} / {batch.workloads.length}</p>
+                <h3 className="mt-1 font-display text-base font-semibold">{aiResult.values.name || "Unnamed workload"}</h3>
+                <p className="mt-1 text-xs text-muted">{savedCount} saved · {batch.workloads.length - draftIndex} remaining</p>
+              </div>
+              <button type="button"
+                onClick={() => {
+                  if (!window.confirm("Skip this unsaved draft?")) return;
+                  if (draftIndex + 1 < batch.workloads.length) {
+                    setDraftIndex(index => index + 1);
+                  } else {
+                    onMessage(`AI review complete. ${savedCount} workload(s) saved.`);
+                    clearBatch();
+                  }
+                  setFormVersion(version => version + 1);
+                }}
+                className="rounded-lg border border-border px-3 py-2 text-xs text-muted hover:text-foreground">
+                Skip Draft
+              </button>
+            </div>
+            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-background">
+              <div className="h-full rounded-full bg-primary transition-all"
+                style={{ width: `${100 * draftIndex / batch.workloads.length}%` }} />
+            </div>
+            {!workspace.canAddWorkload && (
+              <p role="alert" className="mt-3 text-xs text-amber-300">Workspace is full. Delete a saved workload below to continue reviewing, or cancel remaining drafts.</p>
+            )}
+            {batch.warnings.length > 0 && (
+              <ul className="mt-3 space-y-2 text-xs text-muted">
+                {batch.warnings.map((warning, index) => <li key={index}>{warning}</li>)}
+              </ul>
+            )}
+            <p className="mt-3 text-[11px] text-muted">Review all reported and inferred values. Drafts are temporary; keep this workspace open until review is complete.</p>
+          </div>
+        )}
 
         {/* Configuration form */}
 

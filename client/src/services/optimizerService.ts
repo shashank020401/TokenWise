@@ -1,4 +1,5 @@
 import axios from "axios";
+import { aiIntakeBatchResponseSchema, type AIIntakeBatchResult } from "../schemas/aiIntakeBatchSchema";
 
 import {
   aiInputSchema,
@@ -421,6 +422,25 @@ export const extractWorkload = async (
     }
 
     throw error;
+  }
+};
+
+// B15-C — multiple workload extraction, retaining the legacy single-draft API.
+export const extractWorkloadBatch = async (
+  description: string,
+  signal?: AbortSignal
+): Promise<AIIntakeBatchResult> => {
+  const request = aiInputSchema.safeParse({ description });
+  if (!request.success) {
+    throw invalidRequest(request.error.issues[0]?.message ?? "Invalid workload description.");
+  }
+  try {
+    const { data } = await api.post("/optimizer/intake/batch", request.data, { signal });
+    const result = aiIntakeBatchResponseSchema.safeParse(data);
+    if (!result.success) throw invalidResponse();
+    return result.data;
+  } catch (error) {
+    throw new OptimizerServiceError(normalizeOptimizerError(error));
   }
 };
 

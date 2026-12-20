@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { parseOptimizationRequest, parseProviderFilter } from "../schemas/optimizerSchema.js";
 import { toClientIntake } from "../services/api/intakeAdapter.js";
 import { listModels, previewOptimization } from "../services/api/previewService.js";

@@ -50,20 +50,20 @@ import {
 } from "../../schemas/workloadSchema";
 
 import type {
-  AIIntakeResult,
   WorkloadField,
 } from "../../types/workload";
 
 import {
-  extractWorkload,
+  extractWorkloadBatch,
 } from "../../services/optimizerService";
+import type { AIReviewBatch } from "../../schemas/aiIntakeBatchSchema";
 
 /* ====================================================== */
 /* TYPES                                                  */
 /* ====================================================== */
 
 interface AIWorkloadInputProps {
-  onExtracted: (result: AIIntakeResult) => void;
+  onExtracted: (result: AIReviewBatch) => void;
   onManual: () => void;
   disabled?: boolean;
 }
@@ -72,6 +72,7 @@ type ExtractionStatus =
   | "idle"
   | "loading"
   | "success"
+  | "manual"
   | "error";
 
 /* ====================================================== */
@@ -477,7 +478,7 @@ const ExtractionLoading = () => {
 /* ====================================================== */
 
 interface ExtractionPreviewProps {
-  result: AIIntakeResult;
+  result: AIReviewBatch;
   onContinue: () => void;
   onReset: () => void;
 }
@@ -493,9 +494,12 @@ const ExtractionPreview = ({
     fieldLabels
   ) as [WorkloadField, string][];
 
+  const [draftIndex, setDraftIndex] = useState(0);
+  const draft = result.workloads[draftIndex];
+  if (!draft) return null;
+
   const extractedCount = fields.filter(
-    ([field]) =>
-      result.workload[field] !== undefined
+    ([field]) => draft.values[field] !== undefined
   ).length;
 
   return (
@@ -521,7 +525,7 @@ const ExtractionPreview = ({
 
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold">
-            Workload extracted
+            {result.workloads.length} workload{result.workloads.length === 1 ? "" : "s"} extracted
           </h3>
 
           <p className="mt-1 text-xs text-muted">
@@ -535,6 +539,17 @@ const ExtractionPreview = ({
       </div>
 
       <div className="space-y-5 p-5">
+        {result.workloads.length > 1 && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Preview extracted workloads">
+            {result.workloads.map((item, index) => (
+              <button type="button" key={index} aria-pressed={draftIndex === index}
+                onClick={() => setDraftIndex(index)}
+                className={`min-h-10 max-w-full break-words rounded-xl border px-3 text-xs ${draftIndex === index ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted"}`}>
+                {index + 1}. {item.values.name || "Unnamed workload"}
+              </button>
+            ))}
+          </div>
+        )}
         {/* Extraction statistics */}
 
         <div className="grid grid-cols-3 gap-2">
@@ -546,12 +561,12 @@ const ExtractionPreview = ({
             },
             {
               label: "AI Inferred",
-              value: result.inferredFields.length,
+              value: draft.inferredFields.length,
               color: "text-amber-300",
             },
             {
               label: "Missing",
-              value: result.missingFields.length,
+              value: draft.missingFields.length,
               color: "text-muted",
             },
           ].map((metric) => (
@@ -577,12 +592,12 @@ const ExtractionPreview = ({
         <div className="grid gap-2.5 sm:grid-cols-2">
           {fields.map(([field, label]) => {
             const inference =
-              result.inferredFields.find(
+              draft.inferredFields.find(
                 (item) => item.field === field
               );
 
             const isMissing =
-              result.missingFields.includes(field);
+              draft.missingFields.includes(field);
 
             return (
               <div
@@ -609,10 +624,7 @@ const ExtractionPreview = ({
                       MISSING
                     </span>
                   ) : (
-                    <CheckCircle2
-                      size={12}
-                      className="text-primary"
-                    />
+                    <span className="font-mono text-[8px] text-primary">REPORTED</span>
                   )}
                 </div>
 
@@ -625,7 +637,7 @@ const ExtractionPreview = ({
                 >
                   {formatFieldValue(
                     field,
-                    result.workload[field]
+                    draft.values[field]
                   )}
                 </p>
 
@@ -697,7 +709,7 @@ const ExtractionPreview = ({
           >
             <SlidersHorizontal size={17} />
 
-            Review & Edit
+            Review All & Edit
 
             <ArrowRight
               size={16}
@@ -737,7 +749,7 @@ const AIWorkloadInput = ({
     useState<string | null>(null);
 
   const [result, setResult] =
-    useState<AIIntakeResult | null>(null);
+    useState<AIReviewBatch | null>(null);
 
   const isLoading = status === "loading";
 
@@ -838,13 +850,18 @@ const AIWorkloadInput = ({
     setResult(null);
 
     try {
-      const extracted = await extractWorkload(
+      const extracted = await extractWorkloadBatch(
         validation.data.description,
         controller.signal
       );
 
       if (controller.signal.aborted) return;
 
+      if (extracted.status === "manual") {
+        setError(extracted.message);
+        setStatus("manual");
+        return;
+      }
       setResult(extracted);
       setStatus("success");
     } catch (error) {
@@ -1108,7 +1125,7 @@ const AIWorkloadInput = ({
 
                 <WandSparkles size={18} />
 
-                Extract Workload
+                Extract Workloads
 
                 <ArrowRight
                   size={16}
@@ -1149,7 +1166,7 @@ const AIWorkloadInput = ({
 
               <div className="min-w-0 flex-1">
                 <h3 className="text-sm font-medium text-red-300">
-                  Extraction unsuccessful
+                  {status === "manual" ? "Manual configuration available" : "Extraction unsuccessful"}
                 </h3>
 
                 <p className="mt-2 text-xs leading-relaxed text-muted">

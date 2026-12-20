@@ -2,7 +2,7 @@
 import express from "express";
 import supertest from "supertest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { createOptimizerControllers } from "../controllers/optimizerController.js";
 import { rateLimit, requireJson } from "../middlewares/optimizerRateLimit.js";
 import { getModels } from "../controllers/modelController.js";
