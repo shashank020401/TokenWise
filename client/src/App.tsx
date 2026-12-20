@@ -12,6 +12,7 @@ const Report = lazy(() => import("./pages/Report"));
 const Methodology = lazy(() => import("./pages/Methodology"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const PricingUpdates = lazy(() => import("./pages/PricingUpdates"));
 
 const PageLoader = () => (
   <div className="tw-loading" role="status" aria-label="Loading TokenWise">
@@ -30,6 +31,10 @@ const App = () => {
     <BrowserRouter>
       <Suspense fallback={<PageLoader />}>
         <Routes>
+          {/* Token links are isolated from the global layout and chatbot. */}
+          <Route path="pricing-updates" element={<PricingUpdates key="subscribe" action="subscribe" />} />
+          <Route path="pricing-updates/confirm" element={<PricingUpdates key="confirm" action="confirm" />} />
+          <Route path="pricing-updates/unsubscribe" element={<PricingUpdates key="unsubscribe" action="unsubscribe" />} />
           <Route element={<MainLayout />}>
             <Route index element={<Home />} />
 

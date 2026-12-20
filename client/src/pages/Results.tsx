@@ -207,7 +207,7 @@ export default function Results() {
         <ReportNotes report={report} isDemo={isDemo} />
 
         {(isDemo ? report.messaging.showLeadCapture : showLeadCapture) && (
-          <LeadCapture report={report} disabled={isDemo} onSubmit={isDemo ? undefined : submitLead} />
+          <LeadCapture key={report.id} report={report} disabled={isDemo} onSubmit={isDemo ? undefined : submitLead} />
         )}
 
         <div id="share-report" className="scroll-mt-28">

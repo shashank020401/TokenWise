@@ -397,6 +397,13 @@ export const useOptimizationResults = (
         );
       }
 
+      if (!report.messaging.showLeadCapture) {
+        throw createServiceError(
+          "EMAIL_UNAVAILABLE",
+          "Email delivery is currently unavailable."
+        );
+      }
+
       if (leadController.current) {
         throw createServiceError(
           "SUBMISSION_IN_PROGRESS",
@@ -544,12 +551,11 @@ export const useOptimizationResults = (
 
   const canSubmitLead =
     enabled &&
-    Boolean(report) &&
+    Boolean(report?.messaging.showLeadCapture) &&
     !isSubmittingLead;
 
   const showLeadCapture = Boolean(
-    report?.messaging.showLeadCapture ||
-      report?.messaging.showPricingUpdates
+    report?.messaging.showLeadCapture
   );
 
   /* ==================================================== */

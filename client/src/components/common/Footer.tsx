@@ -41,6 +41,7 @@ const footerLinks = [
     title: "Resources",
     links: [
       { label: "Methodology", to: "/methodology" },
+      { label: "Pricing Updates", to: "/pricing-updates" },
       { label: "Cost Simulator", to: "/#cost-preview" },
       { label: "Supported Providers", to: "/#providers" },
       { label: "FAQs", to: "/#faq" },

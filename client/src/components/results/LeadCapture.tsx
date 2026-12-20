@@ -38,6 +38,7 @@ import {
 import { Link } from "react-router-dom";
 
 import { leadCaptureRequestSchema } from "../../schemas/resultsSchema";
+import { requestPricingSubscription } from "../../services/subscriptionService";
 
 import type {
   OptimizationReport,
@@ -69,6 +70,8 @@ interface LeadForm {
 type FormErrors = Partial<
   Record<keyof LeadForm, string>
 >;
+
+type PricingRequestStatus = "not-requested" | "requested" | "failed";
 
 type SubmissionStatus =
   | "idle"
@@ -481,19 +484,19 @@ const FieldError = ({
 const SubmissionSuccess = ({
   response,
   email,
-  subscribed,
+  pricingStatus,
 }: {
   response: LeadCaptureResponse;
   email: string;
-  subscribed: boolean;
+  pricingStatus: PricingRequestStatus;
 }) => {
   const reduceMotion = useReducedMotion();
 
   const deliveryMessage =
     response.emailStatus === "sent"
-      ? "Your report has been sent."
+      ? "Your report email has been accepted for delivery."
       : response.emailStatus === "queued"
-        ? "Your report is queued for delivery."
+        ? "Your report email is pending or its delivery is unconfirmed."
         : "Your request was saved, but email delivery failed.";
 
   return (
@@ -549,11 +552,16 @@ const SubmissionSuccess = ({
         </p>
       </div>
 
-      {subscribed && (
-        <div className="mt-5 flex items-center gap-2 text-xs text-primary">
-          <BellRing size={15} />
-
-          Pricing update preference submitted
+      {pricingStatus === "requested" && (
+        <div className="mt-5 flex items-start gap-2 text-left text-xs leading-relaxed text-primary">
+          <BellRing size={15} className="shrink-0" />
+          Pricing update request received. If confirmation is needed, check your inbox. You are not subscribed until confirmed.
+        </div>
+      )}
+      {pricingStatus === "failed" && (
+        <div className="mt-5 rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-xs text-amber-300">
+          Your report request is saved, but the pricing update request could not be confirmed.
+          <Link to="/pricing-updates" className="mt-2 block font-medium underline">Try pricing updates separately</Link>
         </div>
       )}
 
@@ -598,6 +606,8 @@ const LeadCapture = ({
 
   const [response, setResponse] =
     useState<LeadCaptureResponse | null>(null);
+
+  const [pricingStatus, setPricingStatus] = useState<PricingRequestStatus>("not-requested");
 
   const [showOptional, setShowOptional] =
     useState(false);
@@ -681,6 +691,7 @@ const LeadCapture = ({
 
     setErrors({});
     setSubmissionError("");
+    setPricingStatus("not-requested");
 
     const payload: LeadCaptureRequest = {
       reportId: report.id,
@@ -763,6 +774,16 @@ const LeadCapture = ({
       }
 
       setResponse(result);
+      // Separate opt-in request; never turn a saved report into a failed report
+      // just because the second request could not be completed.
+      if (validation.data.pricingUpdatesConsent) {
+        try {
+          await requestPricingSubscription(validation.data.email, true);
+          setPricingStatus("requested");
+        } catch {
+          setPricingStatus("failed");
+        }
+      }
       setStatus("success");
     } catch (error) {
       setSubmissionError(
@@ -876,7 +897,7 @@ const LeadCapture = ({
                 key="success"
                 response={response}
                 email={form.email.trim()}
-                subscribed={form.pricingUpdatesConsent}
+                pricingStatus={pricingStatus}
               />
             ) : (
               <motion.div
@@ -1255,7 +1276,7 @@ const LeadCapture = ({
                         updates and cost optimization
                         insights by email. This is
                         optional and not required to
-                        receive my report.
+                        receive my report. A confirmation email is required before activation.
                       </p>
                     </div>
                   </label>
@@ -1358,7 +1379,7 @@ const LeadCapture = ({
                       Your email and optional details
                       are collected to fulfill your
                       request. Pricing updates require
-                      separate consent.
+                      separate consent and email confirmation.
 
                       <Link
                         to="/privacy"
