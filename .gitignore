@@ -1,0 +1,31 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# Generated files
+server/src/generated/prisma/
+
+# Test reports
+coverage/
+playwright-report/
+test-results/
+
+# Logs
+*.log
+logs/
+
+# Private keys
+*.pem
+*.key
+
+# Operating system
+.DS_Store
+Thumbs.db

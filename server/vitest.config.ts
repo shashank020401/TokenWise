@@ -7,6 +7,7 @@ export default defineConfig({
     environment: "node",
 
     include: [
+      "src/**/*.test.ts",
       "tests/unit/**/*.test.ts",
       "tests/integration/**/*.test.ts",
     ],
@@ -15,6 +16,7 @@ export default defineConfig({
       "node_modules/**",
       "dist/**",
       "coverage/**",
+      "src/generated/**",
     ],
 
     globals: false,
@@ -40,11 +42,15 @@ export default defineConfig({
         "src/engine/**/*.ts",
         "src/schemas/**/*.ts",
         "src/utils/**/*.ts",
+        "src/middlewares/**/*.ts",
+        "src/services/**/*.ts",
       ],
 
       exclude: [
         "**/index.ts",
         "**/*.d.ts",
+        "**/*.test.ts",
+        "**/tests/**",
         "src/generated/**",
       ],
     },
