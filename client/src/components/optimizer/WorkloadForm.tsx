@@ -54,6 +54,9 @@ import {
   workloadInputSchema,
 } from "../../schemas/workloadSchema";
 
+import ModelSelector from "./ModelSelector";
+import { useModelCatalog } from "../../hooks/useModelCatalog";
+
 /* ====================================================== */
 /* TYPES                                                  */
 /* ====================================================== */
@@ -791,6 +794,7 @@ const WorkloadForm = ({
   onCancel,
 }: WorkloadFormProps) => {
   const reduceMotion = useReducedMotion();
+  const catalog = useModelCatalog();
 
   const [form, setForm] =
     useState<Partial<WorkloadInput>>({
@@ -905,6 +909,24 @@ const WorkloadForm = ({
         "Please review the highlighted fields before saving."
       );
 
+      return;
+    }
+
+    if (!catalog.isReady) {
+      setFormError(
+        "The model catalog is not ready. Please load or retry it before saving."
+      );
+      return;
+    }
+
+    if (!catalog.getModel(validation.data.provider, validation.data.modelId)) {
+      setErrors((previous) => ({
+        ...previous,
+        modelId: "Select a valid model from the selected provider's catalog.",
+      }));
+      setFormError(
+        "Please select a model supported by the current catalog."
+      );
       return;
     }
 
@@ -1100,40 +1122,57 @@ const WorkloadForm = ({
             onChange={handleProviderChange}
           />
 
-          <FormField
-            label="Current AI Model"
-            htmlFor="workload-model"
-            error={errors.modelId}
+          <ModelSelector
+            key={form.provider ?? "no-provider"}
+            provider={form.provider}
+            value={form.modelId}
+            models={catalog.models}
+            taskType={form.taskType}
+            qualityTier={form.qualityTier}
             inference={getInference("modelId")}
-            missing={isMissing("modelId")}
-            description="Enter the exact model identifier. Catalog-based selection will be connected in the next component."
-          >
-            <input
-              id="workload-model"
-              type="text"
-              maxLength={200}
-              value={form.modelId ?? ""}
-              disabled={!form.provider}
-              aria-invalid={Boolean(errors.modelId)}
-              aria-describedby={
-                errors.modelId
-                  ? "workload-model-error"
-                  : undefined
-              }
-              placeholder={
-                form.provider
-                  ? "Enter model identifier"
-                  : "Select a provider first"
-              }
-              onChange={(event) =>
-                updateField(
-                  "modelId",
-                  event.target.value
-                )
-              }
-              className={`${inputClass} font-mono disabled:cursor-not-allowed disabled:opacity-50`}
-            />
-          </FormField>
+            error={errors.modelId}
+            loading={catalog.loading}
+            catalogError={catalog.error}
+            onChange={(id) =>
+              updateField("modelId", id || undefined)
+            }
+            onRetry={catalog.reload}
+          />
+
+          {catalog.isReady && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/15 bg-primary/5 p-3 text-xs"
+            >
+              <CheckCircle2
+                size={17}
+                className="shrink-0 text-primary"
+              />
+
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-primary">
+                  Model catalog connected
+                </p>
+                <p className="mt-1 leading-relaxed text-muted">
+                  {catalog.modelCount} models · {catalog.providerCount} providers
+                  {catalog.catalogVersion && (
+                    <> · Catalog {catalog.catalogVersion}</>
+                  )}
+                  {catalog.pricingVerifiedAt && (
+                    <> · Pricing snapshot: {catalog.pricingVerifiedAt.slice(0, 10)}</>
+                  )}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {catalog.isReady && catalog.warnings.length > 0 && (
+            <ul className="space-y-1 rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-xs leading-relaxed text-amber-300">
+              {catalog.warnings.map((warning, index) => (
+                <li key={`${index}-${warning}`}>{warning}</li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
 
@@ -1341,6 +1380,14 @@ const WorkloadForm = ({
           </p>
         )}
 
+        {!catalog.isReady && (
+          <p className="mt-4 text-xs text-muted" role="status">
+            {catalog.loading
+              ? "Loading the model catalog before saving..."
+              : "Load the model catalog successfully before saving your workload."}
+          </p>
+        )}
+
         <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
           {(editing || aiMode) && (
             <button
@@ -1354,7 +1401,7 @@ const WorkloadForm = ({
 
           <motion.button
             type="submit"
-            disabled={!editing && !canAdd}
+            disabled={(!editing && !canAdd) || !catalog.isReady}
             whileTap={
               reduceMotion
                 ? undefined
