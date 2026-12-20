@@ -1,39 +1,15 @@
 import { Router } from "express";
-
 import healthRoutes from "./healthRoutes.js";
-
-import {
-  getApiInfo,
-} from "../controllers/healthController.js";
-
-/* ====================================================== */
-/* API ROUTER                                             */
-/* ====================================================== */
+import modelRoutes from "./modelRoutes.js";
+import optimizerRoutes from "./optimizerRoutes.js";
+import { getApiInfo } from "../controllers/healthController.js";
 
 const router = Router();
 
-/* API Information */
-
 router.get("/", getApiInfo);
-
-/* Health */
-
 router.use("/health", healthRoutes);
+router.use("/models", modelRoutes);
+router.use("/optimizer", optimizerRoutes);
 
-/* ====================================================== */
-/* FUTURE ROUTES                                          */
-/* ====================================================== */
-
-// router.use("/models", modelRoutes);
-
-// router.use("/optimizer", optimizerRoutes);
-
-// router.use("/reports", reportRoutes);
-
-// router.use("/leads", leadRoutes);
-
-// router.use("/og", ogRoutes);
-
-// router.use("/pricing", pricingRoutes);
-
+// B11+ will add private reports, public sharing, leads and pricing subscriptions.
 export default router;

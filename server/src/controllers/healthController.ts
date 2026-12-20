@@ -86,6 +86,9 @@ export const getApiInfo = (
 
     endpoints: {
       health: "/api/health",
+      models: "/api/models",
+      intake: "/api/optimizer/intake",
+      preview: "/api/optimizer/preview",
     },
   });
 };
