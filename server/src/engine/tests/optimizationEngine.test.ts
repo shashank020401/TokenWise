@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { optimizeWorkload, optimizeWorkloads } from "../optimizationEngine.js";
 import { calculateLane } from "../laneCalculator.js";
 import { resolveAssumptions } from "../assumptions.js";
