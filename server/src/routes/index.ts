@@ -13,6 +13,7 @@ import optimizerRoutes from "./optimizerRoutes.js";
 import reportRoutes from "./reportRoutes.js";
 
 import leadRoutes from "./leadRoutes.js";
+import subscriptionRoutes from "./subscriptionRoutes.js";
 
 /* ====================================================== */
 /* CONTROLLERS                                            */
@@ -49,5 +50,7 @@ router.use("/reports", reportRoutes);
 /* Lead capture */
 
 router.use("/leads", leadRoutes);
+
+router.use("/subscriptions", subscriptionRoutes);
 
 export default router;

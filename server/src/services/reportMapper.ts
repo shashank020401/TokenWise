@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isLocalEmailEnabled } from "./emailProtection.js";
 import { PRICING_VERIFIED_AT } from "../data/modelCatalog.js";
 import { PROVIDER_NAMES } from "../constants/providers.js";
 import { DEFAULT_ASSUMPTIONS } from "../engine/assumptions.js";
@@ -336,7 +337,7 @@ export function mapReport(
         result.showPricingUpdates ||
         message.outcome === "already-efficient" ||
         result.savings.currentMonthlyCost < 50,
-      showLeadCapture: true,
+      showLeadCapture: isLocalEmailEnabled(),
     },
   };
 }

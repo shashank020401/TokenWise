@@ -97,6 +97,11 @@ const envSchema = z.object({
     z.email().optional()
   ),
 
+  EMAIL_TEST_RECIPIENT: z.preprocess(
+    (value) => value === "" ? undefined : value,
+    z.email().optional()
+  ),
+
   /* Security */
 
   SESSION_SECRET: z.preprocess(

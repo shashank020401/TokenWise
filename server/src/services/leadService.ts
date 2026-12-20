@@ -20,6 +20,7 @@ import {
 } from "../config/resend.js";
 
 import { AppError } from "../utils/AppError.js";
+import { assertTestRecipient, reserveEmailQuota } from "./emailProtection.js";
 
 import type {
   ValidatedLeadCapture,
@@ -59,7 +60,7 @@ function deliveryResponse(
       return {
         success: true,
         message:
-          "Your details have been saved. Email delivery is pending.",
+          "Your details have been saved. Email delivery is pending or unconfirmed.",
         emailStatus: "queued",
       };
   }
@@ -83,6 +84,10 @@ export async function captureLead(
       "Optimization report not found."
     );
   }
+
+  // Test mode: restrict all report delivery to an explicitly configured inbox.
+  assertTestRecipient(input.email);
+  await reserveEmailQuota(input.email);
 
   /* Save validated customer details */
 
